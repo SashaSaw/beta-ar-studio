@@ -2,12 +2,15 @@
 
 A series of independent studies of the Arc’teryx Beta AR jacket, starting with a motion graphics film.
 
-[Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.1.0/Beta-AR.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the three.js turntable viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.2.0/Beta-3D.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.2.0/Beta-3D.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+
+Download the standalone HTML and open it in a WebGL 2 browser. The viewer works offline.
 
 ## Iterations
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.2.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.2.0) | [Three.js turntable](studio/) | Five colourways in a standalone viewer with orbit controls. |
 | [v0.1.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.1.0) | [Motion film](film/) | Animated photo masks, kinetic type and a mountain route. |
 
 The release attachments preserve each delivered export and its original project archive. Each tag marks the corresponding source import. Checksums are in the releases directory.
