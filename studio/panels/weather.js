@@ -1,3 +1,4 @@
+import {finish,shade} from './finish'
 import {fit,hoodGLSL} from './fit'
 import {drape} from './drape'
 let project
@@ -71,11 +72,12 @@ function integrate(h,dir){
 export function surface(o){
  const m=o.material=o.material.clone(),weave=o.userData.weave
  const pos=o.geometry.attributes.position
+ finish(o)
  const saturation=new T.BufferAttribute(new Float32Array(pos.count),1)
  o.geometry.setAttribute('soak',saturation)
  if(weave&&!['inside','lining'].includes(m.name))wetItems.push({o,saturation,exposure:new Float32Array(pos.count)})
  m.onBeforeCompile=s=>{
-  if(weave)weave(s)
+  if(weave){weave(s);shade(s,m)}
   Object.assign(s.uniforms,uniforms)
   s.uniforms.hoodPiece={value:+/hood|peak|brim|crown|drawcord|face_binding|elastic|_lock/i.test(o.name)}
   s.vertexShader=`

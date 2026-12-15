@@ -4,7 +4,7 @@ A series of independent studies of the Arc’teryx Beta AR jacket, starting with
 
 ![The reconstructed Larch shell](preview.jpg)
 
-[Download the Hardware viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.8.0/Beta-Hardware.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.8.0/Beta-Hardware.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the Finish viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.9.0/Beta-Finish.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.9.0/Beta-Finish.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
 Download the standalone HTML and open it in a WebGL 2 browser. The viewer works offline.
 
@@ -12,6 +12,7 @@ Download the standalone HTML and open it in a WebGL 2 browser. The viewer works 
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.9.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.9.0) | [Finish](studio/panels/) | Panel-specific sheen, directional micro-creases and stitched borders. |
 | [v0.8.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.8.0) | [Hardware](studio/panels/) | Six operable zippers, opening panels, split tapes and swinging pulls. |
 | [v0.7.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.7.0) | [Hood](studio/panels/) | Adjustable hood volume, drawcord gathers and a wind-resistant peak. |
 | [v0.6.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.6.0) | [Drape](studio/panels/) | Gravity, fabric tension, bending and coarse self-contact under changing wind. |

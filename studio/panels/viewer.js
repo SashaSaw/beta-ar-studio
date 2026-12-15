@@ -205,9 +205,9 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  document.body.className='film'
  window.study=t=>{
  delta=1/24;weather.wind=.95*(ease((t-.6)/1.2)-ease((t-4.4)/1.45));weather.from=270-180*ease((t-2.4)/1.1)
- const q=ease(t/2.6)-ease((t-3.9)/2)
- fit.Main=q*.82;fit.R_pocket=fit.L_pocket=fit.L_vent=fit.R_vent=fit.Internal=q
- state={a:-.17-.77*ease(t/6),b:.04,x:0,y:.02,z:1.64}
+ weather.wind=0
+ const k=ease(t/5.9)
+ state=preset(3.2*Math.pow(53,k),-.52+.47*k,.13,.009*(1-k))
  draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
  }
  window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}

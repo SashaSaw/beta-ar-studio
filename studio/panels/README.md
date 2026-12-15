@@ -44,3 +44,7 @@ Shoulder suspension, gravity, stretch, three-point bending and short-range self-
 ### Hood
 
 Fit adjusts the crown volume and drawcord tension. A shared displacement function gathers the cheeks and lining around a fixed neckline. The peak samples a shared wind displacement across its depth to resist bending. Cord tension is an artistic control.
+
+### Finish
+
+Warp-oriented highlights and small creases follow each flattened panel. The virtual 2.85 mm stitch spacing follows measured edge lengths. Stitching and thread relief are shader details. The material values are visual estimates.
