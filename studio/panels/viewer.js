@@ -1,3 +1,4 @@
+import {pickZip,grabZip} from './pull'
 import {audioControls} from './ambience'
 import {armFrame} from './arms'
 import {waterPass} from './waterPass'
@@ -85,24 +86,24 @@ function resize(){
  target.setSize(uni.res.value.x,uni.res.value.y);dirty=true
 }
 onresize=resize;resize()
-function select(j){i=j;models.forEach((m,k)=>m.visible=k===j);$('#name').textContent=names[j];document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('sel',k===j));dirty=true}
+function select(j){activeRig=null;i=j;models.forEach((m,k)=>m.visible=k===j);$('#name').textContent=names[j];document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('sel',k===j));dirty=true}
 function point(x,y){return new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight)}
 function intersect(p,full=false){
- ray.setFromCamera(p,cam)
+ ray.layers.mask=cam.layers.mask;ray.setFromCamera(p,cam)
  const first=ray.intersectObject(models[i],true).find(hit=>{
   for(let m=hit.object;m;m=m.parent)if(!m.visible)return false
   return true
  })
  return full?first:first?.point
 }
-let apart=false,spread=0
+let apart=false,spread=0,inside=false
 function partsMode(v){
- apart=v;$('#pieces').classList.toggle('sel',apart)
+ inside=false;apart=v;$('#pieces').classList.toggle('sel',apart)
 }
 $('#pieces').onclick=()=>{stop();partsMode(!apart);state.z=dest.z=1;state.x=dest.x=state.y=dest.y=0}
 // Reserve space for the toolbar at jacket scale only.
 function frameHeight(z){
- const space=film?0:(innerWidth<=1320?137:88)
+ const space=film?0:(innerWidth<=1500?137:88)
  const full=film?span:Math.max(span,.529/Math.max(.24,.5-space/innerHeight))
  return (span+(full-span)*(1-ease(z-1)))/z*.5*(1+.3*spread)*armFrame(aspect,span,z)
 }
@@ -113,11 +114,12 @@ function update(){
  models[i].children.forEach(m=>{if(/(hood|crown)_lining/i.test(m.name))m.visible=spread>.84;m.position.copy(m.userData.offset).multiplyScalar(spread)})
  models[i].rotation.set(b,a,0);models[i].updateMatrixWorld()
 }
-let shadowKey
+let activeRig,shadowKey
 function draw(follow=null){
 
 
  elapsed+=delta;const rig=hardware(models[i],delta,weather.wind,weather.from,elapsed)
+ activeRig=rig
  if(follow)state=follow()
  update()
  const model=models[i]
@@ -129,7 +131,7 @@ function draw(follow=null){
  updateCuffs(model,state.z,surface,cam)
  stepWeather(delta,model,(1-spread)*(1-ease((state.z-1)/3)),state.z,cam)
  const beads=models[i].getObjectByName('Beads')
- if(beads)beads.visible=spread<.025
+ if(beads)beads.visible=!inside&&spread<.025
  floor.visible=state.z<1.45&&spread<.1&&Math.abs(state.b)<.25
  uni.mag.value=state.z;uni.focal.value=focus;uni.iris.value=[1,.38,0][ap]
  // Beyond 4x the wind lattice is stationary. Reuse its shadow map
@@ -138,6 +140,13 @@ function draw(follow=null){
  R.shadowMap.autoUpdate=false
  R.shadowMap.needsUpdate=state.z<4||shadowKey!==key
  shadowKey=key
+ // Isolate the pocket without detaching it or changing the zip rig.
+ if(inside&&!model.userData.insideReady){
+  model.userData.insideReady=true
+  for(const o of model.children)if(o.name.includes('Internal_'))o.layers.enable(2)
+  scene.traverse(o=>{if(o.isLight)o.layers.enable(2)})
+ }
+ cam.layers.set(inside?2:0)
  waterPass(R,target,scene,cam,beads);R.render(screen,flat)
  $('#meter').textContent=state.z.toFixed(1)+'×'
  ;['full','fabric','thread'].forEach((n,j)=>$('#'+n).classList.toggle('sel',j===(state.z<6?0:state.z<120?1:2)))
@@ -220,6 +229,8 @@ function inspection(id,zoom,angle){
  return shot.pose
 }
 function prepareDetail(id){
+ inside=id==='inside'
+ if(inside){const el=$('#Main');el.value=0;el.oninput()}
  if(id==='vent')for(const [key,val] of [['R_lift',95],['R_vent',76]]){
   const input=$('#'+key);input.value=val;input.oninput()
  }
@@ -239,18 +250,41 @@ buildMenu(id=>{
 })
 $('#save').onclick=()=>{draw();let el=document.createElement('a');el.href=canvas.toDataURL();el.download='Beta-AR-detail.png';el.click()}
 canvas.onwheel=e=>{
- e.preventDefault();if(anim!==null||flight)stop()
+ e.preventDefault();if(drag?.zip)return;if(anim!==null||flight)stop()
  const p=point(e.clientX,e.clientY),z=clamp(dest.z*Math.exp(-e.deltaY*(e.ctrlKey?.013:.0028)),1,1100),k=frameHeight(dest.z)-frameHeight(z)
  const hit=intersect(p);if(!hit&&z>dest.z)return;if(hit){focus=3-hit.z;dirty=true}
  dest.x+=p.x*k*aspect;dest.y+=p.y*k;dest.z=z
  if(z===1){dest.x=dest.y=0}
 }
-canvas.onpointerdown=e=>{stop()
+const hint=$('#zipHint')
+function zipHint(track,e){
+ if(!track){hint.hidden=true;return}
+ const label=track.name.replace('L_','Left ').replace('R_','Right ').replace('Internal','Inside')
+ hint.textContent=label+' · '+Math.round(fit[track.name]*100)+'% open'
+ hint.hidden=false
+ hint.style.transform='translate('+Math.max(5,Math.min(innerWidth-168,e.clientX+16))+'px,'+Math.max(6,e.clientY-40)+'px)'
+}
+canvas.onpointerleave=()=>{if(!drag)hint.hidden=true}
+canvas.onpointerdown=e=>{
+ if(drag||!models[i])return
+ stop()
  const hit=intersect(point(e.clientX,e.clientY),true)
- drag={x:e.clientX,y:e.clientY,hit:hit?.point,dist:0,cord:/^[LR]_(lock_|elastic_)/.test(hit?.object.name),start:e.clientY,tension:fit.cinch};canvas.setPointerCapture(e.pointerId)}
+ const track=!apart&&spread<.01&&pickZip(models[i],activeRig,cam,e,hit)
+ const zip=track?grabZip(models[i],activeRig,cam,track,e):null
+ zipHint(track,e)
+ if(zip){canvas.style.cursor='grabbing';canvas.dataset.zip=track.name}
+ drag={zip,track,pointer:e.pointerId,x:e.clientX,y:e.clientY,hit:hit?.point,dist:0,cord:/^[LR]_(lock_|elastic_)/.test(hit?.object.name),start:e.clientY,tension:fit.cinch};canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{
- if(!drag)return
+ if(!drag){
+  if(!activeRig||apart||spread>.01||flight||anim!==null){hint.hidden=true;return}
+  const near=pickZip(models[i],activeRig,cam,e)
+  const track=near&&pickZip(models[i],activeRig,cam,e,intersect(point(e.clientX,e.clientY),true))
+  zipHint(track,e);canvas.style.cursor=track?'pointer':''
+  return
+ }
+ if(drag.pointer!==e.pointerId)return
  const x=e.clientX-drag.x,y=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.dist+=Math.hypot(x,y)
+ if(drag.zip){drag.zip(e);zipHint(drag.track,e);dirty=true;return}
  if(drag.cord){
   const slider=$('#cinch')
   slider.value=Math.round(100*(drag.tension+(e.clientY-drag.start)*(cam.top-cam.bottom)/innerHeight*1000/travelMM))
@@ -268,7 +302,11 @@ canvas.onpointermove=e=>{
  dest={...state};dirty=true;update()
 }
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointerup=canvas.onpointercancel=e=>{if(drag?.dist<4&&drag.hit){focus=3-drag.hit.z;dirty=true}drag=null}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(!drag||drag.pointer!==e.pointerId)return
+ if(drag.dist<4&&drag.hit){focus=3-drag.hit.z;dirty=true}
+ hint.hidden=true;canvas.style.cursor='';delete canvas.dataset.zip;drag=null
+}
 function decode(s){return Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 const shared=decode(files[0])
 Promise.all(files.slice(1).map(s=>{
@@ -305,7 +343,7 @@ Promise.all(files.slice(1).map(s=>{
   state=inspection(id,z,angle);draw()
   return canvas.toDataURL('image/jpeg',.97).split(',')[1]
  }
- window.testRig={fit,weather,models,draw,uncull(){updateCuffs(models[i],14,surface)},setPose(p){state=p},render(){draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}}
+ window.testRig={isolate(v){inside=v},fit,weather,models,draw,uncull(){updateCuffs(models[i],14,surface)},setPose(p){state=p},render(){draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}}
  window.study=t=>{
   delta=1/24;ap=2
   feature(t,fit,weather,inspection)

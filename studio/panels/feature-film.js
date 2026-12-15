@@ -5,7 +5,7 @@ export function feature(t,fit,weather,inspect){
  weather.wind=.29;weather.from=270
  weather.rain=t<13.5?0:.94*(1-ease((t-18)/1.7))
  weather.tilt=53;weather.azimuth=16
- fit.Main=.67*ease((t-10.5)/1.88)*(1-ease((t-13.35)/1.1))
+ fit.Main=.89*ease((t-10.5)/1.46)*(1-ease((t-12.04)/1.42))
  fit.R_lift=.97*ease((t-1)/1.74)*(1-ease((t-5.75)/1.1))
  fit.R_vent=.91*ease((t-2.95)/1.72)*(1-ease((t-4.9)/1.15))
  fit.cinch=.08+.88*ease((t-7.15)/1.4)*(1-ease((t-9)/1.35))
@@ -14,8 +14,8 @@ export function feature(t,fit,weather,inspect){
  if(t<7)return orbit('hood',t-6,2.9,3.6,.51)
  if(t<8.65)return orbit('eyelet',(t-7)/1.65,33,68,.34)
  if(t<10.5)return orbit('hood',(t-8.65)/1.85,4.3,3.1,.63)
- if(t<12.4)return orbit('slider',(t-10.5)/1.9,22,42,.35)
- if(t<13.5)return orbit('label',(t-13.35)/1.1,10,12,.12)
+ if(t<12.04)return orbit('pull',(t-10.5)/1.54,13,19,.28)
+ if(t<13.5)return orbit('slider',(t-12.04)/1.46,29,16,.32)
  if(t<15.8)return orbit('seam',(t-13.5)/2.3,58,480,.21)
  if(t<18.35)return orbit('rain',(t-15.8)/2.55,4,38,.27)
  const u=ease((t-18.35)/1.65)

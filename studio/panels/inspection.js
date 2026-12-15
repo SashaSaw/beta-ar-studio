@@ -10,6 +10,7 @@ const details={
  cord:['Drawcord','R_lock_lock',17,-.34,.07],
  eyelet:['Eyelet','R_elastic_rubber',52,-.8,.16],
  seam:['Stitches','R_front_yoke',107,-.32,.04],
+ inside:['Inside zip','Internal_tape',4.3,Math.PI,0],
  pocket:['Pocket','R_pocket_slider',32,-.53,.17],
  cuff:['Cuff','R_outer_cuff_fastener',11,-.72,-.22],
  mark:['Chest mark','Chest_embroidery',10,-.31,.11],

@@ -237,3 +237,20 @@ export function stepWeather(dt,model,scale,zoom=1,cam){
  window.waterStats=runoff(model,items,weather.rain,dt,surface,rain,zoom,dir.multiplyScalar(.12*weather.wind**2),cam)
 }
 export function dry(){lastWet=-Infinity;for(const model of new Set(wetItems.map(({o})=>o.parent)))resetWater(model);for(const {saturation} of wetItems){saturation.array.fill(0);saturation.needsUpdate=true}}
+
+// The zipper hit targets use the same trilinear displacement as moveFabric.
+export function windPoint(p){
+ const q=[p.x*25+11,Math.min(23,p.y*25+12),p.z*25+7]
+ const base=q.map(Math.floor),f=q.map((v,i)=>v-base[i])
+ for(let k=0;k<8;k++){
+  let w=uniforms.amount.value
+  const cell=base.map((a,i)=>{
+   const upper=(k>>i)&1
+   w*=upper?f[i]:1-f[i]
+   return Math.max(0,Math.min([W,H,D][i]-1,a+upper))
+  })
+  const j=at(...cell)
+  p.x+=w*dp[j];p.y+=w*dp[j+1];p.z+=w*dp[j+2]
+ }
+ return p
+}

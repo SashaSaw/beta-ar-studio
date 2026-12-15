@@ -45,16 +45,22 @@ export function mix(w){
 }
 export function audioControls(weather){
  const button=document.querySelector('#sound'),volume=document.querySelector('#volumeAudio')
- let ctx,bus,tracks,active=false
+ let ctx,bus,tracks,active=false,muted=false
  function update(){
-  if(!ctx)return
+  const audible=active&&ctx?.state==='running'&&+volume.value>0
+  button.setAttribute('aria-pressed',String(!!audible))
+  button.textContent=audible?'Mute sound':'Enable sound'
+  if(!tracks)return
   const levels=mix(weather),time=ctx.currentTime
-  bus.gain.setTargetAtTime(active&&!document.hidden?volume.value/100:0,time,.045)
+  bus.gain.setTargetAtTime(active&&!document.hidden?volume.value*.024:0,time,.045)
   tracks.forEach((pair,i)=>pair.forEach((g,ch)=>g.gain.setTargetAtTime(levels[i][ch],time,.19)))
  }
- button.onclick=async()=>{
+ function play(){
+  if(muted||active&&ctx?.state==='running')return
+  active=true
   if(!ctx){
-   ctx=new AudioContext()
+   ctx=new (window.AudioContext||window.webkitAudioContext)()
+   ctx.onstatechange=update
    bus=ctx.createGain();bus.gain.value=0
    const limiter=ctx.createDynamicsCompressor()
    limiter.threshold.value=-9;limiter.ratio.value=6
@@ -69,12 +75,31 @@ export function audioControls(weather){
     return gain
    }))
   }
-  await ctx.resume()
-  active=!active;button.setAttribute('aria-pressed',String(active))
-  button.textContent=active?'Sound on':'Sound off'
+  ctx.resume().then(update,()=>{active=false;update()})
   update()
  }
- volume.oninput=()=>{document.querySelector('#soundLevel').value=volume.value+'%';update()}
+ button.onclick=()=>{
+  if(active&&ctx?.state==='running'&&+volume.value){
+   muted=true;active=false;update()
+  }else{
+   muted=false
+   if(!+volume.value){volume.value=75;document.querySelector('#soundLevel').value='75%'}
+   play();update()
+  }
+ }
+ volume.oninput=()=>{
+  document.querySelector('#soundLevel').value=volume.value+'%'
+  if(+volume.value){muted=false;play()}
+  update()
+ }
+ // Resume only from a trusted gesture. An explicit mute always wins.
+ document.addEventListener('click',e=>{
+  if(e.isTrusted&&e.target.closest('#storm,#auto,#view-rain,canvas'))play()
+ })
+ document.querySelector('canvas').addEventListener('pointerup',e=>{if(e.isTrusted)play()})
+ for(const slider of document.querySelectorAll('#drawer input[id^=s]')){
+  slider.addEventListener('input',e=>{if(e.isTrusted)play()})
+ }
  document.addEventListener('visibilitychange',update)
  return update
 }

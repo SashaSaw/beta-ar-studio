@@ -4,14 +4,15 @@ A series of independent studies of the Arc’teryx Beta AR jacket, starting with
 
 ![The reconstructed Larch shell](preview.jpg)
 
-[Download the Squall viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.15.0/Beta-Squall.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.15.0/Beta-Squall.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the Glide viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.16.0/Beta-Glide.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.16.0/Beta-Glide.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
-[Open the live jacket](https://sashasaw.github.io/beta-ar-studio/) · [Compare with Alpine](https://sashasaw.github.io/beta-ar-studio/compare.html) · [Earlier Blender snapshot and pattern](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.14.0). Open **Weather** to enable stereo sound and select **Storm**. Use **Details → Eyelet** to pull the cord or **Fit** to lift each sleeve.
+[Open the live jacket](https://sashasaw.github.io/beta-ar-studio/) · [Compare with Alpine](https://sashasaw.github.io/beta-ar-studio/compare.html) · [Earlier Blender snapshot and pattern](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.14.0). Drag a zipper pull or cord lock directly. Choose **Details → Underarm** or **Inside zip** for hidden hardware. Select **Enable sound** and **Weather → Storm** for stereo rain.
 
 ## Iterations
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.16.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.16.0) | [Glide](studio/panels/) | Direct mouse control for six zippers, an inside pocket view and louder weather audio with a toolbar switch. |
 | [v0.15.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.15.0) | [Squall](studio/panels/) | Stereo weather, sliding drawcords, shape-preserving sleeve lifts and ray-cast rain beads. |
 | [v0.14.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.14.0) | [Alpine](studio/panels/) | Articulated sleeves, joined underarm vents, a raised hood with working cord controls, revised lighting and rain, and a 56-piece test pattern. |
 | [v0.13.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.13.0) | [Detail](studio/panels/) | Shared panel movement, geometric stitching, rebuilt zippers and cords, a woven label and simulated rain. |
