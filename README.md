@@ -23,3 +23,26 @@ The release attachments preserve each delivered export and its original project 
 ## Credits
 
 Unofficial visual study. Product photography and brand marks belong to their respective owners. See the source lists included with each study. This project does not include commercial clearance for those assets.
+
+## Run the latest study from source
+
+Use Node 22 from the repository root. The five GLBs are included.
+
+```sh
+cd studio
+npm ci
+cd panels
+node pack.cjs
+```
+
+Open `Beta-Field.html` in a WebGL 2 browser. Choose **Panels** to inspect the assembly, **Weather** to direct wind and rain, and **Thread** for a close-up. See the [pattern layout](studio/panels/Panel-layout.svg) and [construction notes](studio/panels/README.md) for the reconstructed geometry and simulation limits.
+
+## What to test next
+
+1. **Resting shape.** Compare the shoulder slope, hood opening and cuff locations against the flat and worn photographs. Start with zero wind and check whether the empty shell looks supported by its collar.
+2. **Seams and hardware.** Inspect the elbow and underarm at grazing angles. Animate a slider along its track and let the pull hang under gravity.
+3. **Weather.** Test whether a gust moves the hem before the protected side. Rotate the rain source and track how beading changes under the hood and near pocket seams.
+
+## Check the archive
+
+With Python 3, Git and a signed-in GitHub CLI, run `python3 tools/check_releases.py` from a full clone with tags. It compares each local tag with the published commit and checks GitHub's asset digests against the committed SHA-256 manifests.
