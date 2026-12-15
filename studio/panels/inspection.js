@@ -4,6 +4,7 @@ const details={
  vent:['Underarm','R_vent_tape',5.6,-.38,-.99],
  hood:['Hood','Hood_crown',3.2,-.52,.13],
  label:['Neck label','R_neck_printing',10,0,.27],
+ attachment:['Zip seam','Main_tape',14,-1.52,0],
  slider:['Slider','Main_slider',51,-.46,.2],
  pull:['Pull tab','Main_pull_tab',22,.24,.06],
  teeth:['Teeth','Main_tape',124,-.21,.02],
@@ -32,7 +33,7 @@ export function closeup(model,id,zoom,angle=0){
  const [,name,z,defaultA,b]=details[id],a=defaultA+angle
  const o=model.getObjectByName(name),g=o.geometry.attributes.position
  const p=V(),v=V(),at=j=>V().fromBufferAttribute(g,j)
- if(id==='hood'){p.set(0,.355,0)}else if(id==='seam'){
+ if(id==='attachment'){p.set(0,.115,.103)}else if(id==='hood'){p.set(0,.355,0)}else if(id==='seam'){
   const j=40*49+18
   p.copy(at(j));p.lerp(at(j-49),.00225/p.distanceTo(at(j-49)))
  }else if(id==='label'){

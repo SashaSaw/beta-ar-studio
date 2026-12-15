@@ -234,9 +234,9 @@ function prepareDetail(id){
  if(id==='vent')for(const [key,val] of [['R_lift',95],['R_vent',76]]){
   const input=$('#'+key);input.value=val;input.oninput()
  }
- if(id==='label'||id==='teeth'||id==='slider'||id==='pull'){
+ if(id==='attachment'||id==='label'||id==='teeth'||id==='slider'||id==='pull'){
   const slider=$('#Main')
-  slider.value=id==='label'?72:id==='teeth'?0:25
+  slider.value=id==='label'?72:(id==='teeth'||id==='attachment')?0:25
   slider.oninput()
  }
  if(id==='rain'){Object.assign(weather,{rain:.88,tilt:61,azimuth:14});sync()}

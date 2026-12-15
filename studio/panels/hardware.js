@@ -1,3 +1,4 @@
+import {frontJoin,seatFront,seatSlider} from './placket'
 import {settleJoin} from './silhouette'
 import {createVents,openVents,fitVents} from './vents'
 import {changedArms,poseArms} from './arms'
@@ -85,7 +86,7 @@ function build(model){
    for(const f of path)if(a.distanceToSquared(f.p)<.029**2)(f.contact??=[]).push({a,b,c})
   }
  }
- const rig={tracks,parts,seams:seamGroups(parts)};createVents(rig);rigs.set(model,rig);return rig
+ const rig={tracks,parts,seams:seamGroups(parts)};frontJoin(rig);createVents(rig);rigs.set(model,rig);return rig
 }
 const ray=new T.Ray(),hit=V()
 function fitLip(pt,f,gap,rise){
@@ -146,11 +147,12 @@ export function hardware(model,dt,wind,from,time){
  }
  if(changed){
   openVents(rig)
-  poseArms(model,rig)
+  poseArms(model,rig);seatFront(rig.front)
   rig.revision=(rig.revision||0)+1
   for(const {o,k} of parts)if(k!==3&&k!==4&&o.geometry.index)o.geometry.computeVertexNormals()
   joinNormals(rig.seams)
  }else poseArms(model,rig,true)
+ seatSlider(rig.front)
  fitVents(rig,changed)
  return rig
 }

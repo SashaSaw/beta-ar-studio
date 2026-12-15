@@ -1,6 +1,12 @@
 # Beta AR • Panel and weather study
 
-Open the downloaded HTML in a WebGL 2 browser. The page works offline and includes the five model files. The Glide release includes a 20-second film with stereo sound.
+Open the downloaded HTML in a WebGL 2 browser. The page works offline and includes the five model files. The Bond release includes a 20-second film with stereo sound.
+
+## Bond • v0.17
+
+Choose **Details → Zip seam** to inspect the chest in profile. Both sides of the main tape now follow the live collar, yoke and shell edge samples. Folded woven backing joins the channel to the cloth. The teeth follow distance along the track, and the slider and stops sit on the new chain. The hardware separates intentionally in Panels.
+
+The main seam regression checks 307 rows per side across seven poses, including the backing, tape, channel and panel knots. This covers the main closure in the viewer. The earlier Blender snapshot and pattern are unchanged.
 
 ## Glide • v0.16
 
@@ -12,7 +18,7 @@ Run `node check-pulls.cjs` for all six tracks and `node verify-drag.cjs` to chec
 
 ## Squall • v0.15
 
-[Open the live viewer](https://sashasaw.github.io/beta-ar-studio/) · [Compare Alpine and Squall](https://sashasaw.github.io/beta-ar-studio/compare.html)
+[Open the live viewer](https://sashasaw.github.io/beta-ar-studio/) · [Compare Glide and Bond](https://sashasaw.github.io/beta-ar-studio/compare.html)
 
 - Open **Weather**, select **Storm** and adjust volume. The volume slider controls the application mix. Stereo gusts, high wind, fine rain and individual impacts follow the source directions and intensity. No microphone, external tracks or network calls are needed. The film uses the same synthesis and weather timeline.
 - **Details → Eyelet** shows the cord feeding through the recessed rim. Drag on the braid or lock, or use **Fit → Drawcord pull**. The braid bends around a constrained path with a shader opening in the yoke. This approximates feeding without solving friction.
@@ -23,7 +29,7 @@ Run `CHECK_LAYERS=1 node check-seams.cjs` and then `.venv/bin/python layers.py` 
 
 ## Inspect the jacket
 
-- **Details** moves the camera to fourteen inspection points. Slider and pull views position the main zip partway down. Teeth closes the chain and Neck label opens it. Rain turns on a front shower. The lens switches to All sharp.
+- **Details** moves the camera to fifteen inspection points. Slider and pull views position the main zip partway down. Teeth closes the chain and Neck label opens it. Rain turns on a front shower. The lens switches to All sharp.
 - **Details → Underarm** raises the right arm and opens the vent. **Fit** independently raises either sleeve to 72° and controls both vents. Left and right refer to the screen in the initial view. Lower the sleeves with the same sliders.
 - **Details → Drawcord** centres on the barrel. Drag the barrel down to pull or up to release. The two locks move together. Use **Details → Hood** to inspect the result or adjust it in **Fit**.
 - **Panels** separates groups of pieces and hardware. Rotate to see the inside. Select **Jacket** to reassemble and reset the view.
@@ -93,13 +99,13 @@ A filtered six-card environment lights the shell and hardware. A shadow pass fol
 
 Run node check-seams.cjs atelier/Larch.glb after Blender export. The test checks 2,339 fixed outer joins, vent tape clearance, stop travel and closure. The renderer uses one copy of the common geometry in the offline file. It reuses stationary macro shadows and culls cuff fibres and rain instances outside the inspection view.
 
-To compare, pass the Squall and Alpine HTML paths to node alpine-check.cjs, then run node alpine-compare.cjs. Use node bench.cjs with both paths for synchronous 960 × 720 Chrome frame times.
+To compare, pass the Bond and Glide HTML paths to both node alpine-check.cjs and node profile-zip.cjs, then run node alpine-compare.cjs. Use node bench.cjs with both paths for synchronous 960 × 720 Chrome frame times.
 
 ### Detail • v0.13
 
 The main zip applies a common displacement to matching panel edges. The hood deformation stays pinned at the neckline. The regression test probes 2,459 edge groups through opening and closing. Its measurements cover the paired outer shell coordinates. The secondary openings still use cutouts and fitted tapes. Tiny hardware intersections remain possible.
 
-Use Beta-Glide.html for live weather, fit and all five colours. The earlier Beta-Alpine.blend is a dry, closed Larch snapshot with an editable shell, separate trim objects, cuff fibres and topstitches converted to curves. Wear, highlights and fine fibres use different shading in Blender and WebGL. Blender trim stays in its captured pose during shell edits. Save a separate copy before changing the shell. To export edited base geometry, start from the Atelier cage and follow the instructions below. The viewer adds elbow allowance after export.
+Use Beta-Bond.html for live weather, fit and all five colours. The earlier Beta-Alpine.blend is a dry, closed Larch snapshot with an editable shell, separate trim objects, cuff fibres and topstitches converted to curves. Wear, highlights and fine fibres use different shading in Blender and WebGL. Blender trim stays in its captured pose during shell edits. Save a separate copy before changing the shell. To export edited base geometry, start from the Atelier cage and follow the instructions below. The viewer adds elbow allowance after export.
 
 The release film uses feature-film.js at 24 fps. The standalone comparison page uses close-up captures from the first seam repair and the final build. Hardware can be at a slightly different point in its swing between the two shots.
 

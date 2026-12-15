@@ -7,7 +7,7 @@ const {chromium}=require('playwright-core'),fs=require('fs'),path=require('path'
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
  p.on('console',e=>{if(e.type()==='error'){console.error(e.text().slice(-450));errors.push(e.text())}})
  await p.goto('file://'+path.resolve(file)+'#film');await p.waitForFunction(()=>window.ready,null,{timeout:60000})
- const prior=file.includes('Squall')
+ const prior=file.includes('Glide')
  for(const key of ['front','side','windL','windR','wet','panels','thread','under','arms','shower',...(prior?[]:['hood','vent','raised','draw','cord','open'])]){
  const jpg=await p.evaluate(key=>{
  const {fit,weather,setPose,render,draw}=testRig

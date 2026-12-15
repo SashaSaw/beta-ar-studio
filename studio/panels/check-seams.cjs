@@ -4,7 +4,7 @@ const T=require('three')
 const stub={append(){},addEventListener(){}}
 global.document={querySelector:()=>stub,createElement:()=>({...stub})}
 const js=require('esbuild').buildSync({
- stdin:{contents:"export {shapeSleeve} from './silhouette';export {fit,hoodGLSL} from './fit';export {hardware} from './hardware'",resolveDir:process.cwd()},
+ stdin:{contents:"export {frontReturns} from './placket';export {shapeSleeve} from './silhouette';export {fit,hoodGLSL} from './fit';export {hardware} from './hardware'",resolveDir:process.cwd()},
  platform:'node',bundle:true,write:false,external:['three']
 }).outputFiles[0].text
 const api={}
@@ -66,9 +66,33 @@ function checkVent(v){
  assert(Math.abs(d-.00095)<1e-6,'Slider left vent')
  slider=Math.max(slider,d)
 }
+let refresh,attachment=0,rowsChecked=0
+function checkFront(front){
+ if(!refresh)refresh=api.exports.frontReturns(model,front,()=>{})
+ refresh()
+ const backing=model.getObjectByName('Main_woven_return').geometry.attributes.position
+ const {halves,rows,n,tape,channel}=front
+ for(const [h,{knots}] of halves.entries()){
+  const touched=new Set()
+  for(const [j,[k,t]] of rows.entries()){
+   const at=i=>read(knots[i].part.p,knots[i].i)
+   const cloth=at(k).lerp(at(k+1),t)
+   if(t===0)touched.add(k)
+   if(t===1)touched.add(k+1)
+   const i=7*(h*n+j),mid=h?7*n+j:7*j+3
+   const links=[[0,read(channel.p,mid)],[1,read(tape.p,mid)],[2,cloth],[6,read(tape.p,j*7+h*6)]]
+   for(const [offset,p] of links)attachment=Math.max(attachment,read(backing,i+offset).distanceTo(p))
+   assert(attachment<1e-7,'Open main tape return')
+   assert(Math.abs(read(tape.p,mid).distanceTo(cloth)-.00056)<1e-7,'Tape height')
+   rowsChecked++
+  }
+  assert.equal(touched.size,knots.length)
+ }
+}
 for(const q of [0,.15,.5,.82,1,.48,0]){
  Object.assign(fit,{L_lift:q,R_lift:1-q,Main:q,L_pocket:q,R_pocket:q,L_vent:q,R_vent:q,Internal:q})
- const {seams,vents,ventPairs}=hardware(model,1/30,.75,270,1)
+ const {seams,vents,ventPairs,front}=hardware(model,1/30,.75,270,1)
+ checkFront(front)
  assert.equal(ventPairs.length,124)
  for(const v of vents)checkVent(v)
  assert(seams.length>1800,'Missing shared edges')
@@ -87,7 +111,7 @@ for(const q of [0,.15,.5,.82,1,.48,0]){
  if(q===1)assert(top('R')-top('L')>.12,'Main opening blocked')
  if(q===0)assert(Math.abs(top('R')-top('L'))<1e-6,'Main zipper did not close')
 }
-console.log({tapeMM:tape*1000,stopMM:stop*1000,openingMM:ventOpening*1000,sliderMM:slider*1000,joins,maxGapMM:max*1000,neckHeightMM:neck*1000,hoodStartsMM:hoodLimit*1000})
+console.log({rowsChecked,attachmentMM:attachment*1000,tapeMM:tape*1000,stopMM:stop*1000,openingMM:ventOpening*1000,sliderMM:slider*1000,joins,maxGapMM:max*1000,neckHeightMM:neck*1000,hoodStartsMM:hoodLimit*1000})
 if(process.env.CHECK_LAYERS){
  const poses=[]
  for(const alternate of [false,true])for(const q of [0,.125,.25,.375,.5,.625,.75,.875,1,.55,0]){

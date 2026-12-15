@@ -1,3 +1,4 @@
+import {frontReturns} from './placket'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries,mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -192,7 +193,7 @@ function assemble(model,rig,surface){
   const facing=track.name.endsWith('_pocket')?pocketFacing(model,tape,track,surface):null
   parts.push({plate,ring,tape,facing,channel:get("channel"),casts,setRing,end,teeth,main,track})
  }
- const state={parts,last:''};sets.set(model,state);return state
+ const state={parts,last:'',returns:frontReturns(model,rig.front,surface)};sets.set(model,state);return state
 }
 function frame(p,i,stride){
  const a=at(p,i),b=at(p,i+1),c=at(p,i+2),d=at(p,i+3),e=at(p,i+stride)
@@ -204,6 +205,7 @@ function frame(p,i,stride){
 export function updateZippers(model,rig,zoom,spread,surface){
  const state=sets.get(model)||assemble(model,rig,surface)
  const signature=rig.revision
+ if(signature!==state.last)state.returns()
  for(const {plate,ring,tape,facing,channel,casts,setRing,end,teeth,main,track} of state.parts){
   const basis=frame(plate.geometry.attributes.position,0,4)
   for(const put of casts)put(...basis)
@@ -225,8 +227,12 @@ export function updateZippers(model,rig,zoom,spread,surface){
     const j=Math.min(N-2,Math.max(0,Math.floor(t))),a=right?7*N+j:7*j+3,b=a+(right?1:7)
     return at(linePos,a).lerp(at(linePos,b),t-j)
    }
+   const {distances,length}=rig.front
+   let knot=0
    for(let i=0;i<count;i++){
-    const t=(N-1)*(3.7+i+(right?.5:0))/(count+5.25)
+    const distance=length*(3.7+i+(right?.5:0))/(count+5.25)
+    while(knot<N-2&&distances[knot+1]<distance)knot++
+    const t=knot+(distance-distances[knot])/(distances[knot+1]-distances[knot])
     const origin=sample(t),j=Math.round(t)
     const y=sample(t+.95).sub(sample(t-.95)).normalize()
     const x=right?at(p,j*7+6).sub(at(p,N*7+j)):at(p,j*7+3).sub(at(p,j*7))
@@ -244,8 +250,8 @@ export function updateZippers(model,rig,zoom,spread,surface){
    x.crossVectors(y,z)
    const k=j?1:0
    if(main){
-    end(a.addScaledVector(x,-.0046).addScaledVector(y,s*.0027).addScaledVector(z,.0008),x,y,z,k*2)
-    end(b.addScaledVector(x,.0046).addScaledVector(y,s*.0027).addScaledVector(z,.0008),x,y,z,k*2+1)
+    end(a.addScaledVector(x,.0046).addScaledVector(y,s*.0027).addScaledVector(z,.0008),x,y,z,k*2)
+    end(b.addScaledVector(x,-.0046).addScaledVector(y,s*.0027).addScaledVector(z,.0008),x,y,z,k*2+1)
    }else end(t,x,y,z,k)
   }
  }
