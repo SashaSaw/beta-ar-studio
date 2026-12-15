@@ -1,6 +1,6 @@
 # Beta AR • Panel and weather study
 
-Open Beta-Field.html in a WebGL 2 browser. The page works offline and includes the five model files. The silent 29-second MP4 shows a weather change, a view with the panels separated, and a dive into the weave.
+Open the downloaded HTML in a WebGL 2 browser. The page works offline and includes the five model files. Each new release includes a six-second feature study. Run node pack.cjs and node study.cjs in this directory to render the sequence at 24 fps.
 
 ## Inspect the jacket
 
@@ -36,3 +36,7 @@ From the panels directory run the following commands.
     ffmpeg -framerate 30 -i frames/%d.jpg -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart Beta-Field.mp4
 
 The verification and video scripts use Chrome. The mesh generator is build.py. Edit weather.js for dynamics, weave.js for the macro shader, and viewer.js for the controls and camera path.
+
+### Drape
+
+Shoulder suspension, gravity, stretch, three-point bending and short-range self-contact run on a 40 mm lattice. The rest springs maintain volume. Small folds can intersect.

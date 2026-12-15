@@ -199,6 +199,11 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  if(!film)requestAnimationFrame(loop)
  else {
  document.body.className='film'
+ window.study=t=>{
+ delta=1/24;weather.wind=.95*(ease((t-.6)/1.2)-ease((t-4.4)/1.45));weather.from=270-180*ease((t-2.4)/1.1)
+ state={a:-.3+.85*ease(t/6),b:.03,x:0,y:0,z:1.12}
+ draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
+ }
  window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}
  window.capture=(t,j=0)=>{select(j);delta=1/30;
  weather.wind=.58+.32*ease((t-1)/2);weather.from=270-177*ease((t-5)/4)

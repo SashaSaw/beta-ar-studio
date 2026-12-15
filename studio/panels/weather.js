@@ -1,3 +1,5 @@
+import {drape} from './drape'
+let project
 import * as T from 'three'
 export const weather={wind:.48,from:270,rain:0,azimuth:335,tilt:42}
 const V=(...x)=>new T.Vector3(...x),sat=x=>Math.max(0,Math.min(1,x)),rad=x=>x*Math.PI/180
@@ -22,6 +24,7 @@ export function initWeather(model){
  s.n.add(V().fromBufferAttribute(a,j))
  }
  })
+ project=drape(samples,S,W,H,dp,velocity)
  for(const s of samples.values())s.n.normalize()
  for(let z=1;z<D-1;z++)for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
   let id=at(x,y,z),s=samples.get(id)
@@ -58,10 +61,11 @@ function integrate(h,dir){
    let spring=0
    for(let m=0;m<neighbours.length;m++)spring+=dp[neighbours[m]+j]-val
    const load=strength*(j===0?.68*dir.x+normalForce*N.x:j===1?lift+normalForce*N.y:.68*dir.z+normalForce*N.z)
-   velocity[k]+=h*(load-stiff*val+126*spring-9.6*velocity[k])
+   velocity[k]+=h*(load+(j===1?-3.1*mobility:j===0?-arm*x*7*mobility:-z*17*mobility)-stiff*val+126*spring-9.6*velocity[k])
   }
  }
  for(const {id} of nodes)for(let j=0;j<3;j++)dp[id+j]+=h*velocity[id+j]
+ project(h)
 }
 export function surface(o){
  const m=o.material=o.material.clone(),weave=o.userData.weave
