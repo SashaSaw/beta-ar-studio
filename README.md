@@ -2,7 +2,7 @@
 
 A series of independent studies of the Arc’teryx Beta AR jacket, starting with a motion graphics film.
 
-![The reconstructed Larch shell](preview.jpg)
+![Raindrops bead around the embroidered Arc’teryx logo on the golden Larch shell of the v0.17.0 Bond model](assets/bond-embroidery.jpg)
 
 [Download the Bond viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.17.0/Beta-Bond.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.17.0/Beta-Bond.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
