@@ -18,6 +18,9 @@ const {chromium}=require('playwright-core')
  await set('wind',0);await set('rain',0)
  for(let a of [308,52]){
  await p.click('#dry');await set('azimuth',a);await set('tilt',53);await set('rain',95);await p.waitForTimeout(2400);await p.screenshot({path:'rain'+a+'.jpg'})}
+ await p.click("#fit");await p.locator("#cinch").fill("86");await p.locator("#volume").fill("26");await p.waitForTimeout(420);await p.screenshot({path:"wet-hood.jpg"});await p.locator("#volume").fill("67");await p.locator("#cinch").fill("24");await p.click("#wind")
+ const water=await p.evaluate(()=>window.waterStats);console.log(water)
+ if(!water?.count||!water.merges)throw Error('No runoff')
  await p.click('#dry');await p.click('#wind');await p.click('#pieces');await p.waitForTimeout(1300);await p.screenshot({path:'explode.jpg'})
  await p.click('#full');await p.waitForTimeout(950)
  for(const sw of await p.locator('nav button').all()){await sw.click();console.log(await p.textContent('#name'))}

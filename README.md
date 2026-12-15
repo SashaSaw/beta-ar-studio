@@ -4,7 +4,7 @@ A series of independent studies of the Arc’teryx Beta AR jacket, starting with
 
 ![The reconstructed Larch shell](preview.jpg)
 
-[Download the Finish viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.9.0/Beta-Finish.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.9.0/Beta-Finish.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the Runoff viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.10.0/Beta-Runoff.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.10.0/Beta-Runoff.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
 Download the standalone HTML and open it in a WebGL 2 browser. The viewer works offline.
 
@@ -12,6 +12,7 @@ Download the standalone HTML and open it in a WebGL 2 browser. The viewer works 
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.10.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.10.0) | [Runoff](studio/panels/) | Rain beads accumulate, merge and travel downhill across the fabric. |
 | [v0.9.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.9.0) | [Finish](studio/panels/) | Panel-specific sheen, directional micro-creases and stitched borders. |
 | [v0.8.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.8.0) | [Hardware](studio/panels/) | Six operable zippers, opening panels, split tapes and swinging pulls. |
 | [v0.7.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.7.0) | [Hood](studio/panels/) | Adjustable hood volume, drawcord gathers and a wind-resistant peak. |

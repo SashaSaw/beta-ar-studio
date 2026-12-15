@@ -1,3 +1,4 @@
+import {runoff,resetWater} from './runoff'
 import {finish,shade} from './finish'
 import {fit,hoodGLSL} from './fit'
 import {drape} from './drape'
@@ -114,30 +115,30 @@ export function surface(o){
    roughnessFactor=mix(roughnessFactor,.36,wet);
    diffuseColor.rgb*=1.-.39*wet;
    `).replace('#include <opaque_fragment>',`
-   if(wet>.005){
-    vec2 q=yarn/31.;
-    float detail=1.-smoothstep(.35,1.8,length(fwidth(q)));
-    float shine=0.,rim=0.;
-    for(int u=0;u<3;u++){
-     vec2 cell=q*(1.+float(u)*.55)+float(u)*32.47;
-     vec2 tile=floor(cell);
-     float seed=hash21(tile);
-     vec2 offset=fract(cell)-vec2(.25+.5*seed,.24+.5*hash21(tile.yx+.36));
-     float t=fract(timeSec*.18+seed*14.);
-     float r=(.062+.166*hash21(tile+32.))*smoothstep(.0,.14,t)*(1.-smoothstep(.86,1.,t));
-     vec2 w=offset/max(.001,r);
-     float blend=smoothstep(seed-.12,seed+.12,wet*.64);
-     float coverage=(1.-smoothstep(.80,1.05,length(w)))*blend;
-     shine+=coverage*(exp(-16.*dot(w-vec2(-.28,.35),w-vec2(-.28,.35)))+.32*smoothstep(.52,1.,length(w)));
-     rim+=coverage;
-    }
-    outgoingLight=outgoingLight*(1.-.46*rim*detail)+vec3(.86,.92,1.)*shine*detail;
-   }
    #include <opaque_fragment>
    `)
   }
  }
- m.customProgramCacheKey=()=>weave?'wovenWeather':'trimWeather'
+ if(o.isInstancedMesh){
+  const previous=m.onBeforeCompile
+  m.onBeforeCompile=s=>{
+   previous(s)
+   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 eye=normalize(vViewPosition);
+    float rim=pow(1.-clamp(dot(normal,eye),0.,1.),1.8);
+    float windowLight=smoothstep(.91,.995,dot(normal,normalize(vec3(-.36,.46,.85))));
+    float baseLight=smoothstep(.8,.995,dot(normal,normalize(vec3(.23,-.76,.62))));
+    outgoingLight+=vec3(.92,.97,1.)*(windowLight+.45*baseLight+.42*rim);
+    diffuseColor.a=clamp(.22+.6*rim+.68*windowLight+.33*baseLight,0.,.95);
+    #include <opaque_fragment>`)
+   s.vertexShader=s.vertexShader.replace('uniform float hoodPiece;','attribute float onHood;\n#define hoodPiece onHood\n').replace('transformed=moveFabric(position);',`
+    vec3 anchor=instanceMatrix[3].xyz;
+    vec3 delta=moveFabric(anchor)-anchor;
+    transformed=position+inverse(mat3(instanceMatrix))*delta;
+   `).replace('if(amount>.0001||hoodPiece>.5)','if(false)')
+  }
+ }
+ m.customProgramCacheKey=()=>o.isInstancedMesh?'water':weave?'wovenWeather':'trimWeather'
 }
 // Orthographic rain shadow from the direction of travel. Store coverage in garment coordinates.
 function exposure(dir){
@@ -202,6 +203,7 @@ export function stepWeather(dt,model,scale){
    saturation.needsUpdate=true
   }
  }
+ window.waterStats=runoff(model,items,weather.rain,dt,surface)
  drops.visible=weather.rain>.001&&scale>.15
  if(drops.visible){
   drops.quaternion.copy(model.quaternion)
@@ -216,4 +218,4 @@ export function stepWeather(dt,model,scale){
   a.needsUpdate=true;drops.geometry.setDrawRange(0,2*count)
  }
 }
-export function dry(){for(const {saturation} of wetItems){saturation.array.fill(0);saturation.needsUpdate=true}}
+export function dry(){for(const {o} of wetItems)resetWater(o.parent);for(const {saturation} of wetItems){saturation.array.fill(0);saturation.needsUpdate=true}}

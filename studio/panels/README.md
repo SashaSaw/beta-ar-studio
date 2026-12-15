@@ -48,3 +48,7 @@ Fit adjusts the crown volume and drawcord tension. A shared displacement functio
 ### Finish
 
 Warp-oriented highlights and small creases follow each flattened panel. The virtual 2.85 mm stitch spacing follows measured edge lengths. Stitching and thread relief are shader details. The material values are visual estimates.
+
+### Runoff
+
+Rain exposure seeds up to 2,800 drops per colourway. Each bead follows gravity projected onto its local panel and merges by volume with nearby beads. Drops leave moisture at their sample points and drain at boundaries. The simulation uses the underlying surface before wind and hood displacement. Expanded views hide the beads.

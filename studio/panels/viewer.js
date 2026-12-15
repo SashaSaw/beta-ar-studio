@@ -86,6 +86,8 @@ function draw(){
  update()
  elapsed+=delta;hardware(models[i],delta,weather.wind,weather.from,elapsed)
  stepWeather(delta,models[i],(1-spread)*(1-ease((state.z-1)/3)))
+ const beads=models[i].getObjectByName('Beads')
+ if(beads)beads.visible=spread<.025
  uni.mag.value=state.z;uni.focal.value=focus;uni.iris.value=[1,.38,0][ap]
  R.setRenderTarget(target);R.clear();R.render(scene,cam);R.setRenderTarget(null);R.render(screen,flat)
  $('#meter').textContent=state.z.toFixed(1)+'×'
@@ -205,9 +207,8 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  document.body.className='film'
  window.study=t=>{
  delta=1/24;weather.wind=.95*(ease((t-.6)/1.2)-ease((t-4.4)/1.45));weather.from=270-180*ease((t-2.4)/1.1)
- weather.wind=0
- const k=ease(t/5.9)
- state=preset(3.2*Math.pow(53,k),-.52+.47*k,.13,.009*(1-k))
+ weather.wind=.12;weather.rain=.99*(1-ease((t-3)/1.5));weather.azimuth=10;weather.tilt=64
+ state=preset(3+8*ease(t/4),-.24+.18*ease(t/6),.09,.014);ap=2
  draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
  }
  window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}
