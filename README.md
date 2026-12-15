@@ -2,7 +2,7 @@
 
 A series of independent studies of the Arc’teryx Beta AR jacket, starting with a motion graphics film.
 
-[Download the three.js turntable viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.2.0/Beta-3D.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.2.0/Beta-3D.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the woven fabric viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.3.0/Beta-Macro.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.3.0/Beta-Macro.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
 Download the standalone HTML and open it in a WebGL 2 browser. The viewer works offline.
 
@@ -10,6 +10,7 @@ Download the standalone HTML and open it in a WebGL 2 browser. The viewer works 
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.3.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.3.0) | [Woven fabric](studio/macro/) | Thread-scale shading, focus and camera controls. |
 | [v0.2.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.2.0) | [Three.js turntable](studio/) | Five colourways in a standalone viewer with orbit controls. |
 | [v0.1.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.1.0) | [Motion film](film/) | Animated photo masks, kinetic type and a mountain route. |
 
