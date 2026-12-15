@@ -1,3 +1,5 @@
+import {hardware} from './hardware'
+let elapsed=0
 import {fit} from './fit'
 import {initWeather,stepWeather,addRain,weather,surface,dry} from './weather'
 let delta=1/30,previous=0
@@ -82,6 +84,7 @@ function draw(){
 
 
  update()
+ elapsed+=delta;hardware(models[i],delta,weather.wind,weather.from,elapsed)
  stepWeather(delta,models[i],(1-spread)*(1-ease((state.z-1)/3)))
  uni.mag.value=state.z;uni.focal.value=focus;uni.iris.value=[1,.38,0][ap]
  R.setRenderTarget(target);R.clear();R.render(scene,cam);R.setRenderTarget(null);R.render(screen,flat)
@@ -202,9 +205,9 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  document.body.className='film'
  window.study=t=>{
  delta=1/24;weather.wind=.95*(ease((t-.6)/1.2)-ease((t-4.4)/1.45));weather.from=270-180*ease((t-2.4)/1.1)
- fit.volume=1-.92*(ease(t/2)-ease((t-3.5)/2));fit.cinch=ease((t-1)/2)-ease((t-4)/2)
- weather.wind=.24
- state={a:-1.48+1.88*ease(t/6),b:.1,x:0,y:.29,z:3.12}
+ const q=ease(t/2.6)-ease((t-3.9)/2)
+ fit.Main=q*.82;fit.R_pocket=fit.L_pocket=fit.L_vent=fit.R_vent=fit.Internal=q
+ state={a:-.17-.77*ease(t/6),b:.04,x:0,y:.02,z:1.64}
  draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
  }
  window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}

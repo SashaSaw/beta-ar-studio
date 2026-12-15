@@ -82,6 +82,7 @@ export function surface(o){
  ${hoodGLSL}
  uniform highp sampler3D motion;
  uniform float amount;
+ attribute float slit;varying float opening;
  attribute float soak;
  varying float wet;
  vec3 moveFabric(vec3 p){
@@ -94,7 +95,7 @@ export function surface(o){
  return tailor(p)+amount*d;
  }\n`+s.vertexShader.replace('#include <beginnormal_vertex>',`
  #include <beginnormal_vertex>
- wet=soak;
+ opening=slit;wet=soak;
  if(amount>.0001||hoodPiece>.5){
  vec3 T=normalize(cross(abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),normal));
  vec3 B=cross(normal,T);
@@ -103,10 +104,11 @@ export function surface(o){
  }`).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=moveFabric(position);')
   if(weave){
    s.fragmentShader=`
-   varying float wet;
+   varying float opening;varying float wet;
    uniform float timeSec;
    `+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
+   if(opening<0.)discard;
    roughnessFactor=mix(roughnessFactor,.36,wet);
    diffuseColor.rgb*=1.-.39*wet;
    `).replace('#include <opaque_fragment>',`
