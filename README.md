@@ -4,14 +4,15 @@ A series of independent studies of the Arc’teryx Beta AR jacket, starting with
 
 ![The reconstructed Larch shell](preview.jpg)
 
-[Download the Detail viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.13.0/Beta-Detail.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.13.0/Beta-Detail.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the Alpine viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.14.0/Beta-Alpine.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.14.0/Beta-Alpine.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
-Download the standalone HTML and open it in a WebGL 2 browser. The viewer works offline. Open **Details** to inspect the hardware, stitches, cords, label, embroidery and rain. [Editable Blender snapshot](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.13.0/Beta-Detail.blend) · [Compare the close-ups](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.13.0/Beta-Comparison.html)
+Download the HTML and open it offline in a WebGL 2 browser. Choose **Details → Underarm** to lift the sleeve and open the vent. Use **Fit** to adjust each arm or **Details → Drawcord** to drag the lock. [Editable Blender snapshot](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.14.0/Beta-Alpine.blend) · [Test garment pattern](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.14.0/Beta-Alpine-pattern.zip) · [Compare with Detail](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.14.0/Beta-Alpine-comparison.html)
 
 ## Iterations
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.14.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.14.0) | [Alpine](studio/panels/) | Articulated sleeves, joined underarm vents, a raised hood with working cord controls, revised lighting and rain, and a 56-piece test pattern. |
 | [v0.13.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.13.0) | [Detail](studio/panels/) | Shared panel movement, geometric stitching, rebuilt zippers and cords, a woven label and simulated rain. |
 | [v0.12.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.12.0) | [Atelier](studio/panels/) | Editable Blender shell, sculpted cut and gravity study with five interactive colourways. |
 | [v0.11.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.11.0) | [Studio](studio/panels/) | Room reflections, moving fabric shadows, softer floor contact and revised hood folds. |

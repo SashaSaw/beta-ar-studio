@@ -1,3 +1,5 @@
+import {wrist} from './arms'
+import {fit} from './fit'
 import * as T from 'three'
 import {wovenTrim} from './bindings'
 const cache=new WeakMap(),V=(...x)=>new T.Vector3(...x)
@@ -9,6 +11,8 @@ function fibres(fine=false){
  return [new T.TubeGeometry(arch,fine?26:11,.042,fine?10:6),new T.TubeGeometry(crook,fine?28:12,.055,fine?11:6),new T.TubeGeometry(stitch,fine?38:18,.109,fine?14:8)]
 }
 function install(model,name,surface){
+ const skin=[],side=name[0]==='L'?-1:1
+ const home=wrist(side).invert(),key=name[0]+'_lift'
  const anchor=model.getObjectByName(name),tab=model.getObjectByName(name+'_fastener')
  tab.visible=false;tab.raycast=()=>{}
  const {position:p,normal:n}=anchor.geometry.attributes
@@ -37,6 +41,7 @@ function install(model,name,surface){
   const o=count?new T.InstancedMesh(geo,mat,count):new T.Mesh(geo,mat)
   o.name=name+'_'+kind;o.userData.skipHardware=true;o.userData.offset=anchor.userData.offset
   model.add(o)
+  if(!count)skin.push({geo,points:geo.attributes.position.clone(),normals:geo.attributes.normal.clone()})
   if(kind==='woven_backing')wovenTrim(o,surface,geo.attributes.uv.array.map(v=>v*.0012))
   else surface(o)
   if(count){
@@ -108,12 +113,16 @@ function install(model,name,surface){
  }
  for(const y of [1.1,H-1.1])for(let x=3.2;x<W-2.6;x+=2.63)seams.push(frame(x,y,0,1,1,1))
  for(const x of [1.14,W-1.14,W*.68])for(let y=3.34;y<H-2.4;y+=2.63)seams.push(frame(x,y,Math.PI/2,1,1,1))
- return [loops,hooks,seams].map((list,k)=>{
+ const piles=[loops,hooks,seams].map((list,k)=>{
   const o=add(shapes[0][k],[0x48484a,0x333538,0x727273][k],['loop_pile','hook_pile','lockstitch'][k],list.length)
   list.forEach((m,j)=>o.setMatrixAt(j,m))
-  o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.boundingSphere.radius+=.085
-  return {o,list}
+  o.instanceMatrix.needsUpdate=true;o.frustumCulled=false
+  const bounds=new T.Box3(),origin=V()
+  for(const m of list)bounds.expandByPoint(origin.setFromMatrixPosition(m))
+  return {o,list,bounds,angle:fit[key],view:new T.Matrix4(),clipped:false}
  })
+ return {skin,side,home,key,piles,angle:fit[key],matrix:new T.Matrix4()}
+
 }
 export function updateCuffs(model,zoom,surface,cam){
  if(!shapes)shapes=[fibres(),fibres(true)]
@@ -123,23 +132,58 @@ export function updateCuffs(model,zoom,surface,cam){
   cache.set(model,groups)
  }
  const clip=cam&&zoom>8?new T.Matrix4().multiplyMatrices(cam.matrixWorldInverse,model.matrixWorld):null
- const p=V()
- for(const group of cache.get(model))for(const [i,{o,list}] of group.entries()){
+ const p=V(),placed=new T.Matrix4(),local=new T.Matrix4(),box=new T.Box3()
+ for(const group of cache.get(model)){
+  // A colourway can first be opened at any lift angle. Transform the trim
+  // relative to that initial pose, including the individual loop instances.
+  const {piles,key,side,home,skin,matrix}=group
+  if(group.angle!==fit[key]){
+   group.angle=fit[key]
+   matrix.multiplyMatrices(wrist(side),home)
+   const rotation=new T.Matrix3().getNormalMatrix(matrix)
+   for(const {geo,points,normals} of skin){
+    const {position,normal}=geo.attributes
+    position.copyArray(points.array);position.applyMatrix4(matrix);position.needsUpdate=true
+    normal.copyArray(normals.array);normal.applyNormalMatrix(rotation);normal.needsUpdate=true
+    geo.boundingSphere=null
+   }
+  }
+  // Test the camera against the original hook positions in a single
+  // transform. Most close-ups miss the entire cuff, even when orbiting.
+  if(clip)local.multiplyMatrices(clip,matrix)
+  for(const [i,pile] of piles.entries()){
+  const {o,list}=pile
   o.visible=zoom>(i===2?4:12)
   if(!o.visible)continue
   o.geometry=shapes[zoom>78?1:0][i]
-  if(!clip&&o.count===list.length)continue
+  if(!clip){
+   pile.clipped=false
+   if(o.count===list.length&&pile.angle===group.angle)continue
+  }else{
+   if(pile.clipped&&pile.angle===group.angle&&pile.view.equals(local)&&
+      pile.left===cam.left&&pile.right===cam.right&&pile.bottom===cam.bottom&&pile.top===cam.top)continue
+   pile.clipped=true
+   pile.view.copy(local)
+   pile.left=cam.left;pile.right=cam.right;pile.bottom=cam.bottom;pile.top=cam.top
+   box.copy(pile.bounds).applyMatrix4(local)
+   if(box.max.x<cam.left-.003||box.min.x>cam.right+.003||box.max.y<cam.bottom-.003||box.min.y>cam.top+.003){
+    o.count=0
+    continue
+   }
+  }
+  if(pile.angle!==group.angle){o.boundingSphere=null;pile.angle=group.angle}
   let count=0
-  for(const matrix of list){
+  for(const original of list){
    if(clip){
-    p.setFromMatrixPosition(matrix).applyMatrix4(clip)
+    p.setFromMatrixPosition(original).applyMatrix4(local)
     if(p.x<cam.left-.003||p.x>cam.right+.003||p.y<cam.bottom-.003||p.y>cam.top+.003)continue
    }
-   o.setMatrixAt(count++,matrix)
+   o.setMatrixAt(count++,placed.multiplyMatrices(matrix,original))
   }
   o.count=count
   o.instanceMatrix.clearUpdateRanges()
   o.instanceMatrix.addUpdateRange(0,count*16)
   o.instanceMatrix.needsUpdate=true
+  }
  }
 }

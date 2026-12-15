@@ -1,3 +1,5 @@
+import {createVents,openVents,fitVents} from './vents'
+import {changedArms,poseArms} from './arms'
 import {openFront,seamGroups,joinNormals} from './seam'
 import * as T from 'three'
 import {fit,control} from './fit'
@@ -27,7 +29,7 @@ function build(model){
   const name=o.name,k=names.findIndex(n=>name.startsWith(n+'_')),main=k===0
   const internal=name==='Internal_chest_pocket',move=k>=0&&/slider|bridge|pull|grip/.test(name)
   const side=/^L_|^Left|^Zip/.test(name)?-1:/^R_|^Right|^Chest|^Internal/.test(name)?1:0
-  const cut=internal?[5]:/front_shell|front_flank/.test(name)?[side<0?1:2,side<0?3:4]:/rear_|outer_|back_/.test(name)?[side<0?3:4]:[]
+  const cut=internal?[5]:/front_shell|front_flank/.test(name)?[side<0?1:2]:[]
   const g=o.geometry
   if(/_(tape|channel)$/.test(name)){
    // Duplicate the centre column so the two lips have independent edges.
@@ -40,17 +42,27 @@ function build(model){
    for(let j=0;j<a.length;j+=3)if(a.slice(j,j+3).some(i=>i%7===4))for(let l=j;l<j+3;l++)if(a[l]%7===3)a[l]=count+Math.floor(a[l]/7)
    g.setIndex(a)
   }
-  const p=g.attributes.position,rest=p.clone(),pt=V(),diff=V(),meta=[]
-  for(let i=0;i<p.count;i++){
+  const p=g.attributes.position,rest=p.clone(),pt=V(),diff=V(),delta=V(),meta=[]
+  for(let i=0;cut.length&&i<p.count;i++){
    pt.fromBufferAttribute(p,i)
    let best=.026**2,m
    for(const id of cut){
     const path=tracks[id].path
-    for(let j=0;j<path.length;j+=2){
-     const f=path[j],d=pt.distanceToSquared(f.p)
+    // Record the closest point on the actual centreline. Sampling every
+    // other row made the opening jump past the slider as it passed a fold.
+    for(let j=0;j<path.length-1;j++){
+     const f=path[j],b=path[j+1]
+     if(pt.distanceToSquared(f.p)>best+.0004)continue
+     diff.subVectors(pt,f.p);delta.subVectors(b.p,f.p)
+     const u=T.MathUtils.clamp(diff.dot(delta)/Math.max(1e-12,delta.lengthSq()),0,1)
+     diff.addScaledVector(delta,-u)
+     const d=diff.lengthSq()
      if(d<best){
-      best=d;diff.subVectors(pt,f.p)
-      m={id,t:j/(path.length-1),w:diff.dot(f.x),depth:diff.dot(f.z)}
+      best=d
+      const lateral=Math.abs(diff.dot(delta.copy(f.x).lerp(b.x,u).normalize()))
+      const depth=Math.abs(diff.dot(delta.copy(f.z).lerp(b.z,u).normalize()))
+      // Bound the slit to this layer, including near sharply turning rails.
+      m={id,t:(j+u)/(path.length-1),w:Math.max(lateral,Math.sqrt(Math.max(0,d-depth*depth)))+Math.max(0,depth-.006)}
      }
     }
    }
@@ -71,7 +83,7 @@ function build(model){
    for(const f of path)if(a.distanceToSquared(f.p)<.029**2)(f.contact??=[]).push({a,b,c})
   }
  }
- const rig={tracks,parts,seams:seamGroups(parts)};rigs.set(model,rig);return rig
+ const rig={tracks,parts,seams:seamGroups(parts)};createVents(rig);rigs.set(model,rig);return rig
 }
 const ray=new T.Ray(),hit=V()
 function fitLip(pt,f,gap,rise){
@@ -92,7 +104,7 @@ function fitLip(pt,f,gap,rise){
 function width(t,q){return t<=0||t>=q?0:.012*Math.sin(Math.PI*t/q)*q}
 export function hardware(model,dt,wind,from,time){
  const rig=rigs.get(model)||build(model),{tracks,parts}=rig
- let changed=!rig.ready;rig.ready=true
+ let changed=changedArms(model,rig)||!rig.ready;rig.ready=true
  for(const [k,r] of tracks.entries()){
   const q=fit[r.name],h=Math.min(.04,dt)
   if(q!==r.last)changed=true
@@ -106,7 +118,7 @@ export function hardware(model,dt,wind,from,time){
  }
  const centre=tracks[0].p.y,pt=V(),amount=fit.Main**.3
  for(const {o,p,rest,side,k,main,move,meta,slit} of parts){
-  if(!changed&&!move)continue
+  if(k===3||k===4||(!changed&&!move))continue
   const r=tracks[k],name=o.name,strip=/_(channel|tape)$/.test(name)
   for(let i=0;i<p.count;i++){
    pt.fromBufferAttribute(rest,i)
@@ -125,10 +137,18 @@ export function hardware(model,dt,wind,from,time){
    if(!(main&&move))openFront(pt,sign,centre,amount)
    pt.toArray(p.array,i*3)
   }
-  for(const [i,m] of meta)slit.setX(i,Math.abs(m.w)-width(m.t,tracks[m.id].open)+Math.max(0,Math.abs(m.depth)-.009))
+  // A narrow overlap under the seal protects against sub-pixel pinholes.
+  // These distances are in cloth space and move with the same triangles.
+  for(const [i,m] of meta)slit.setX(i,m.w+.00055-width(m.t,tracks[m.id].open))
   slit.needsUpdate=true;p.needsUpdate=true
-  if(o.geometry.index)o.geometry.computeVertexNormals()
  }
- if(changed)joinNormals(rig.seams)
+ if(changed){
+  openVents(rig)
+  poseArms(model,rig)
+  rig.revision=(rig.revision||0)+1
+  for(const {o,k} of parts)if(k!==3&&k!==4&&o.geometry.index)o.geometry.computeVertexNormals()
+  joinNormals(rig.seams)
+ }else poseArms(model,rig,true)
+ fitVents(rig,changed)
  return rig
 }

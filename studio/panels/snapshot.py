@@ -102,7 +102,7 @@ shell.data.materials.append(interior)
 shell.modifiers.get('Shell thickness').material_offset=2
 scene.camera.data.ortho_scale=1.23
 scene.render.resolution_x=1000;scene.render.resolution_y=800
-scene.render.filepath='//Detail.jpg'
-bpy.ops.wm.save_as_mainfile(filepath=str(Path('atelier/Beta-Detail.blend').resolve()),compress=True)
-scene.render.filepath=str(Path('atelier/Detail.jpg').resolve())
+scene.render.filepath='//Alpine.jpg'
+bpy.ops.wm.save_as_mainfile(filepath=str(Path('atelier/Beta-Alpine.blend').resolve()),compress=True)
+scene.render.filepath=str(Path('atelier/Alpine.jpg').resolve())
 bpy.ops.render.render(write_still=True)

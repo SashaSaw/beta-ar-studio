@@ -203,7 +203,7 @@ function frame(p,i,stride){
 }
 export function updateZippers(model,rig,zoom,spread,surface){
  const state=sets.get(model)||assemble(model,rig,surface)
- const signature=rig.tracks.map(t=>t.last).join(',')
+ const signature=rig.revision
  for(const {plate,ring,tape,facing,channel,casts,setRing,end,teeth,main,track} of state.parts){
   const basis=frame(plate.geometry.attributes.position,0,4)
   for(const put of casts)put(...basis)

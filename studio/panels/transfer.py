@@ -5,8 +5,22 @@ def project(name,p):
     if name in panels:return Q[panels[name]]
     dist,ix=tree.query(p,k=8)
     weights=1/(dist**2+.000002)
-    return sculpt(p)+(extra[ix]*weights[:,:,None]).sum(1)/weights.sum(1)[:,None]
+    return sculpt(p,name)+(extra[ix]*weights[:,:,None]).sum(1)/weights.sum(1)[:,None]
 mapped=[project(n,p.astype(float)) for n,_,p,_,_ in parts]
+# Derive the lining directly from the finished shell so the sewn edges have
+# the same shape in the model. The liner is recessed toward the cavity.
+lookup=dict(zip([p[0] for p in parts],mapped))
+outer=np.concatenate([lookup[n].reshape(59,-1,3)[:,:-1 if i<2 else None]
+                      for i,n in enumerate(['L hood cheek','Hood rear','R hood cheek'])],axis=1)
+def inward(q):
+    center=np.array([0,.326,.0])
+    v=q-center
+    return q-.0023*v/np.maximum(np.linalg.norm(v,axis=2,keepdims=True),1e-8)
+for i,(name,*_) in enumerate(parts):
+    if name in ['L hood lining','R hood lining']:
+        mapped[i]=inward(outer[:,:65] if name[0]=='L' else outer[:,64:]).reshape(-1,3)
+    if name=='Crown lining':
+        mapped[i]=inward(lookup['Hood crown'].reshape(41,49,3)).reshape(-1,3)
 def unit(a):return a/np.maximum(1e-12,np.linalg.norm(a,axis=1)[:,None])
 ns=[];combined=np.zeros_like(Q)
 for new,(name,mat,p,n,prim) in zip(mapped,parts):

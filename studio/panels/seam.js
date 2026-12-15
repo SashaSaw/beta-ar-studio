@@ -6,12 +6,13 @@ import {MathUtils} from 'three'
 export function openFront(p,side,slider,amount){
  if(amount===0||p.z<=0||p.y<=slider||p.y>=.29||Math.abs(p.x)>=.23)return
  const weight=1-MathUtils.smoothstep(Math.abs(p.x),.008,.23)
- const yoke=MathUtils.smoothstep(p.y,.125,.225)
- const join=(1-MathUtils.smoothstep(p.y,.235,.29))*(1-.82*yoke*MathUtils.smoothstep(Math.abs(p.x),.015,.105))
+ // The neckline curves around the neck. Fade along its depth, not
+ // across x a second time, which inverted the cheek near the collar.
+ const join=1-MathUtils.smoothstep(p.y,.235,.29)
  const travel=Math.tanh((p.y-slider)*3.7)
  const gap=.083*travel*weight*join*MathUtils.smoothstep(p.z,0,.086)*amount
  p.x+=(side||Math.sign(p.x))*gap
- p.z+=gap*(.36-.52*weight)
+ p.z+=gap*.17
 }
 
 // These aliases link duplicate edge samples without merging the meshes or

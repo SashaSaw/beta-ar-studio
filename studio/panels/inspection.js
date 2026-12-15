@@ -1,11 +1,13 @@
 import * as T from 'three'
 const V=()=>new T.Vector3()
 const details={
+ vent:['Underarm','R_vent_tape',5.6,-.38,-.99],
+ hood:['Hood','Hood_crown',3.2,-.52,.13],
  label:['Neck label','R_neck_printing',10,0,.27],
  slider:['Slider','Main_slider',51,-.46,.2],
  pull:['Pull tab','Main_pull_tab',22,.24,.06],
  teeth:['Teeth','Main_tape',124,-.21,.02],
- cord:['Drawcord','R_lock',44,-.34,.07],
+ cord:['Drawcord','R_lock_lock',27,-.34,.07],
  seam:['Stitches','R_front_yoke',107,-.32,.04],
  pocket:['Pocket','R_pocket_slider',32,-.53,.17],
  cuff:['Cuff','R_outer_cuff_fastener',11,-.72,-.22],
@@ -28,7 +30,7 @@ export function closeup(model,id,zoom,angle=0){
  const [,name,z,defaultA,b]=details[id],a=defaultA+angle
  const o=model.getObjectByName(name),g=o.geometry.attributes.position
  const p=V(),v=V(),at=j=>V().fromBufferAttribute(g,j)
- if(id==='seam'){
+ if(id==='hood'){p.set(0,.355,0)}else if(id==='seam'){
   const j=40*49+18
   p.copy(at(j));p.lerp(at(j-49),.00225/p.distanceTo(at(j-49)))
  }else if(id==='label'){

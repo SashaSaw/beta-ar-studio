@@ -1,6 +1,7 @@
 // Local units are millimetres. Fit each assembly to its moving anchor before
 // weather deformation so the hardware and its supporting fabric sample one field.
 import * as T from 'three'
+import {fit,travelMM} from './fit'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const V=(...a)=>new T.Vector3(...a),PI=Math.PI,TAU=2*PI,cache=new WeakMap()
 const tube=(points,r,s=18,k=8)=>new T.TubeGeometry(new T.CatmullRomCurve3(points),s,r,k,false)
@@ -159,7 +160,7 @@ function build(model,rig,surface){
   })
   const previous=new T.Matrix4()
   let braided=false
-  return (matrix,zoom)=>{
+  return (matrix,zoom,feed)=>{
    if(previous.equals(matrix)&&braided===(zoom>5))return
    previous.copy(matrix);braided=zoom>5
    const rotation=new T.Matrix3().getNormalMatrix(matrix)
@@ -167,7 +168,13 @@ function build(model,rig,surface){
     o.visible=!detail||zoom>5
     if(!o.visible)continue
     const {position:p,normal:n}=o.geometry.attributes
-    p.copyArray(geo.attributes.position.array);p.applyMatrix4(matrix);p.needsUpdate=true
+    p.copyArray(geo.attributes.position.array)
+    // Feed the braid through the eyelet without stretching its pitch. The
+    // unused part terminates inside the opaque centre of the barrel.
+    if(feed!==undefined){
+     for(let i=0;i<p.count;i++)if(p.getY(i)>feed)p.setXYZ(i,0,feed,0)
+    }
+    p.applyMatrix4(matrix);p.needsUpdate=true
     n.copyArray(geo.attributes.normal.array);n.applyNormalMatrix(rotation);n.needsUpdate=true
     o.geometry.boundingSphere=null
    }
@@ -188,19 +195,29 @@ function build(model,rig,surface){
  }
  for(const side of ['L','R']){
   const rope=model.getObjectByName(side+'_elastic'),lock=model.getObjectByName(side+'_lock')
-  const p=rope.geometry.attributes.position,yoke=model.getObjectByName(side+'_front_yoke').geometry.attributes
-  for(const o of [rope,lock]){o.visible=false;o.raycast=()=>{}}
+  const host=model.getObjectByName(side+'_front_yoke'),yoke=host.geometry.attributes
+  for(const o of [rope,lock]){
+   o.visible=false;o.raycast=()=>{}
+   o.userData.offset.copy(host.userData.offset)
+  }
   const snap=assembly(lock,shapes.barrel),eye=assembly(rope,shapes.eyelet)
-  const points=[V(),V(0,4,1),V(0,16,1.8),V(0,28,0),V(0,31,0)]
-  const join=assembly(rope,[['core',tube(points,1.06,36,14)],...braid(points,1.38,9.8).map((g,i)=>['strand'+i,g,true])])
+  if(!shapes.tail){
+   const points=[V(),V(0,34,0),V(0,36+travelMM,0)]
+   shapes.tail=[['core',tube(points,1.06,72,14)],...braid(points,1.38,9.8).map((g,i)=>['strand'+i,g,true])]
+  }
+  const join=assembly(rope,shapes.tail)
+  let revision,previous,braided
   tasks.push(zoom=>{
+   if(revision===rig.revision&&previous===fit.cinch&&braided===(zoom>5))return
+   revision=rig.revision;previous=fit.cinch;braided=zoom>5
    const i=3*49+15,anchor=V().fromBufferAttribute(yoke.position,i),normal=V().fromBufferAttribute(yoke.normal,i).normalize()
-   const end=centre(p,17),lower=centre(p,12),axis=end.clone().sub(lower).normalize()
-   const toward=lower.clone().sub(anchor),len=toward.length()
-   const orientation=basis(toward.normalize(),normal)
+   const delta=V(side==='L'?-10:10,-29-travelMM*fit.cinch,18)
+   const end=anchor.clone().addScaledVector(delta,.001)
+   const length=delta.length(),axis=delta.normalize()
+   const orientation=basis(axis,normal).scale(V(.001,.001,.001))
    eye(basis(normal,V(0,1,0)).scale(V(.001,.001,.001)).setPosition(anchor),zoom)
-   join(orientation.scale(V(.001,len/28,.001)).setPosition(anchor),zoom)
-   snap(basis(axis,normal).scale(V(.001,.001,.001)).setPosition(end.lerp(lower,.5)),zoom)
+   join(orientation.setPosition(anchor),zoom,length)
+   snap(orientation.setPosition(end),zoom)
   })
  }
  return tasks

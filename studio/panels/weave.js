@@ -1,9 +1,8 @@
-import * as T from 'three'
 // Local warp and weft coordinates in metres, measured along each surface.
 export function cloth(obj){
- const g=obj.geometry, pos=g.attributes.position
+ const g=obj.geometry
  if(!g.attributes.uv1)return;g.setAttribute("loom",g.attributes.uv1)
- const mat=obj.material=obj.material.clone()
+ // surface() makes the per-panel material clone.
  obj.userData.weave=s=>{
  s.vertexShader='attribute vec2 loom; varying vec2 yarn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nyarn=loom*4100.;')
  s.fragmentShader=String.raw`
@@ -34,7 +33,7 @@ export function cloth(obj){
   vec2 rnd=vec2(hash21(vec2(id2.x,1.)),hash21(vec2(id2.y,-1.)));
   vec2 radius=.382+.060*(rnd-.5)+.067*(warp-.5);
   vec2 pitch=.96+rnd*.58;
-  float fine=1.-smoothstep(.014,.10,footprint);
+  float fine=1.-smoothstep(.01,.065,footprint);
   V.z=max(.38,V.z);
   vec3 p=vec3(st+.65*V.xy/V.z,.65);
   vec4 hit;
@@ -54,10 +53,10 @@ export function cloth(obj){
   float twist=theta+q.y*(0.96+seed*.58)+.042*sin(2.2*q.y+id);
   float plies=twist*8.;
   float micro=twist*32.+.72*sin(plies)+1.7*sin(q.y*4.+seed*33.)+1.8*warp.x;
-  float microAmt=1.-smoothstep(.012,.06,footprint);
-  float strandAmt=1.-smoothstep(.08,.28,footprint);
+  float microAmt=1.-smoothstep(.006,.025,footprint);
+  float strandAmt=1.-smoothstep(.036,.13,footprint);
   float ang=theta+-.38*sin(plies)*strandAmt+.27*sin(micro)*microAmt+.109*sin(micro*2.36)*microAmt;
-  vec3 N=normalize(vec3(sin(ang),.67*signY*sin(phase)*cos(ang)+.08*sin(plies),cos(ang)));
+  vec3 N=normalize(vec3(sin(ang),.67*signY*sin(phase)*cos(ang)+.08*sin(plies)*strandAmt,cos(ang)));
   if(!vert)N=N.yxz;
   vec3 L=normalize(vec3(-.52,-.68,.72));
   float spec=pow(max(0.,dot(N,normalize(L+V))),14.);
@@ -74,7 +73,17 @@ export function cloth(obj){
  `+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec2 dx=dFdx(yarn),dy=dFdy(yarn);
  float footprint=max(length(dx),length(dy));
- float amount=1.-smoothstep(.28,1.62,footprint);
+ // The crossing repeat spans two yarns. At medium scale integrate
+ // its fundamental over a pixel before fading in individual fibres.
+ float amount=1.-smoothstep(.12,.53,footprint);
+ if(footprint<1.24 && amount<1.){
+  vec2 cycles=.5*vec2(yarn.x+yarn.y,yarn.x-yarn.y);
+  vec2 fx=.5*vec2(dx.x+dx.y,dx.x-dx.y);
+  vec2 fy=.5*vec2(dy.x+dy.y,dy.x-dy.y);
+  vec2 filtered=exp(-3.8*(fx*fx+fy*fy))*cos(6.2831853*cycles);
+  float weight=(1.-amount)*(1.-smoothstep(.65,1.24,footprint));
+  outgoingLight*=1.+.047*weight*(filtered.x+filtered.y);
+ }
  if(amount>0.001){
   vec3 v=normalize(vViewPosition);
   vec3 Tx=normalize(dFdx(-vViewPosition)*dy.y-dFdy(-vViewPosition)*dx.y);

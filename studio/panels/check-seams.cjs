@@ -36,13 +36,44 @@ function glb(file){
 }
 const model=glb(process.argv[2]||'atelier/Larch.glb')
 const hoodLimit=Number(hoodGLSL.match(/height=smoothstep\(([.0-9]+)/)[1])
-let max=0,joins=0,neck=0
+const read=(a,i)=>new T.Vector3().fromBufferAttribute(a,i)
+let max=0,joins=0,neck=0,tape=0,stop=0,ventOpening=0,slider=0
+function checkVent(v){
+ const {N,side,hosts,rows,strips,track,frame}=v
+ assert.equal(rows.length,N)
+ const p=strips[0].p
+ let opening=0
+ for(const [r,[j,u]] of rows.entries()){
+  const lips=hosts.map((list,h)=>{
+   const at=k=>read(list[k].part.p,list[k].i)
+   const host=at(j).lerp(at(j+1),u)
+   const lip=read(p,(h===0?1:-1)===side?r*7+3:7*N+r)
+   const d=lip.distanceTo(host)
+   tape=Math.max(tape,d)
+   if(r===0||r===N-1)stop=Math.max(stop,d)
+   assert(Math.abs(d-.00049)<1e-6,'Tape lost contact with vent lip')
+   return lip
+  })
+  const d=lips[0].distanceTo(lips[1])
+  if(!r||r===N-1||!track.last)assert(d<1e-6,'Unstitched stop or closed vent')
+  opening=Math.max(opening,d)
+ }
+ if(track.last===1)assert(opening>.017,'Vent blocked')
+ ventOpening=Math.max(ventOpening,opening)
+ const box=v.moving.find(e=>e.o.name.endsWith('_slider')).p
+ const center=read(box,0).lerp(read(box,6),.5)
+ const d=center.distanceTo(frame.pos)
+ assert(Math.abs(d-.00095)<1e-6,'Slider left vent')
+ slider=Math.max(slider,d)
+}
 for(const q of [0,.15,.5,.82,1,.48,0]){
- Object.assign(fit,{Main:q,L_pocket:q,R_pocket:q,L_vent:q,R_vent:q,Internal:q})
- const {seams}=hardware(model,1/30,.75,270,1)
+ Object.assign(fit,{L_lift:q,R_lift:1-q,Main:q,L_pocket:q,R_pocket:q,L_vent:q,R_vent:q,Internal:q})
+ const {seams,vents,ventPairs}=hardware(model,1/30,.75,270,1)
+ assert.equal(ventPairs.length,124)
+ for(const v of vents)checkVent(v)
  assert(seams.length>1800,'Missing shared edges')
  joins=seams.length
- for(const refs of seams){
+ for(const refs of q?seams:seams.concat(ventPairs)){
   const points=refs.map(({p,i})=>new T.Vector3().fromBufferAttribute(p,i))
   const names=refs.map(({o})=>o.name).join(' ')
   for(const x of points)max=Math.max(max,x.distanceTo(points[0]))
@@ -56,4 +87,4 @@ for(const q of [0,.15,.5,.82,1,.48,0]){
  if(q===1)assert(top('R')-top('L')>.12,'Main opening blocked')
  if(q===0)assert(Math.abs(top('R')-top('L'))<1e-6,'Main zipper did not close')
 }
-console.log({joins,maxGapMM:max*1000,neckHeightMM:neck*1000,hoodStartsMM:hoodLimit*1000})
+console.log({tapeMM:tape*1000,stopMM:stop*1000,openingMM:ventOpening*1000,sliderMM:slider*1000,joins,maxGapMM:max*1000,neckHeightMM:neck*1000,hoodStartsMM:hoodLimit*1000})

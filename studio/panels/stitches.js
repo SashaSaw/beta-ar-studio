@@ -154,7 +154,11 @@ export function updateStitches(model,zoom,spread,camera){
    g.setAttribute('position',ref.attributes.position);g.setAttribute('normal',ref.attributes.normal);g.setIndex(ref.index)
    r.level=level
   }
-  if(macro)local.multiplyMatrices(proj,panel.matrixWorld)
+  if(macro){
+   local.multiplyMatrices(proj,panel.matrixWorld)
+   if(r.version===src.position.version&&r.view?.equals(local))continue
+   ;(r.view??=new T.Matrix4()).copy(local)
+  }else r.view=null
   r.version=src.position.version
   let j=0
   for(let i=0;i<anchors.length;i++){

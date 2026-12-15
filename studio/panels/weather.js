@@ -1,3 +1,4 @@
+import {backdrop,pixelScale} from './waterPass'
 import {runoff,resetWater} from './runoff'
 import {finish,shade} from './finish'
 import {fit,hoodGLSL} from './fit'
@@ -13,7 +14,7 @@ const field=new T.Data3DTexture(dp,W,H,D)
 field.type=T.FloatType;field.format=T.RGBAFormat;field.minFilter=field.magFilter=T.LinearFilter;field.needsUpdate=true
 const nodes=[],key=new Map(),wetItems=[]
 const uniforms={hoodFit:{value:new T.Vector2()},motion:{value:field},amount:{value:1},timeSec:{value:0}}
-let time=0,acc=0,items=[],prev='',lastWet=-1
+let time=0,acc=0,items=[],prev='',lastWet=-Infinity
 export function initWeather(model){
  // Average surface normals and pressure at a reduced lattice. Neighbours share elastic load.
  const samples=new Map()
@@ -21,7 +22,7 @@ export function initWeather(model){
  if(!o.isMesh||!o.geometry.attributes.uv1||['lining','inside'].includes(o.material.name))return
  const {position:p,normal:a}=o.geometry.attributes
  for(let j=0;j<p.count;j++){
- const x=Math.round(p.getX(j)/S)+11,y=Math.round(p.getY(j)/S)+12,z=Math.round(p.getZ(j)/S)+7
+ const x=Math.round(p.getX(j)/S)+11,y=Math.min(H-2,Math.round(p.getY(j)/S)+12),z=Math.round(p.getZ(j)/S)+7
  let id=at(x,y,z),s=samples.get(id)
  if(!s){s={id,x:(x-11)*S,y:(y-12)*S,z:(z-7)*S,n:V()};samples.set(id,s)}
  s.n.add(V().fromBufferAttribute(a,j))
@@ -90,7 +91,7 @@ export function surface(o){
  varying float wet;
  vec3 moveFabric(vec3 p){
  vec3 coord=(p*25.+vec3(11.5,12.5,7.5))/vec3(23.,25.,15.);
- vec3 d=texture(motion,coord).xyz;
+ coord.y=min(coord.y,.94); vec3 d=texture(motion,coord).xyz;
  if(hoodPiece>.5){
  float brim=smoothstep(.35,.395,p.y)*smoothstep(.045,.11,p.z);
  d=mix(d,texture(motion,vec3(coord.x,.88,.66)).xyz,brim*.92);
@@ -154,20 +155,32 @@ export function surface(o){
     beadData=waterInfo.yzw;
     transformed=position+inverse(mat3(instanceMatrix))*shift;
    `).replace('if(amount>.0001||hoodPiece>.5||abs(position.x)>.19)','if(false)')
-   s.fragmentShader='varying vec3 beadData;\n'+s.fragmentShader.replace('#include <transmission_fragment>',
-     T.ShaderChunk.transmission_fragment.replace('material.thickness = thickness;', 'material.thickness = beadData.y * 1.32;'))
-    .replace('#include <opaque_fragment>',`
-    float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);
-    float windowLight=smoothstep(.953,.999,dot(normal,normalize(vec3(-.36,.46,.85))));
-    float baseLight=smoothstep(.86,.995,dot(normal,normalize(vec3(.23,-.76,.62))));
-    #ifdef USE_TRANSMISSION
-     outgoingLight+=vec3(.91,.96,1.)*(.36*windowLight+.14*baseLight+.09*rim);
-     diffuseColor.a=.95;
-    #else
-     outgoingLight=.075*outgoingLight+vec3(.9,.96,1.)*(.79*windowLight+.3*baseLight+.34*rim);
-     diffuseColor.a=clamp(.19+.46*rim+.61*windowLight+.21*baseLight,0.,.89);
-    #endif
-    if(beadData.x>0.)diffuseColor.a*=.54;
+   s.uniforms.shellImage=backdrop;s.uniforms.waterPPM=pixelScale
+   s.fragmentShader='uniform sampler2D shellImage;uniform float waterPPM;varying vec3 beadData;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 size=vec2(textureSize(shellImage,0)),uv=gl_FragCoord.xy/size;
+    float radius=waterPPM*beadData.y;
+    float ndv=clamp(normal.z,0.,1.);
+    float fresnel=.0204+.9796*pow(1.-ndv,5.);
+    // Bend the camera ray through a convex water/air interface. A bounded
+    // ray length keeps background samples inside the local contact patch.
+    vec3 bent=refract(vec3(0.,0.,-1.),normal,1./1.333);
+    vec2 shift=bent.xy*radius*(.61+.94*ndv)/size;
+    vec3 ground=texture2D(shellImage,uv).rgb;
+    vec3 refracted=texture2D(shellImage,clamp(uv+shift,vec2(0.),vec2(1.))).rgb;
+    float contrast=abs(dot(refracted-ground,vec3(.22,.7,.08)));
+    refracted=mix(refracted,ground,smoothstep(.33,.75,contrast));
+    float nearView=smoothstep(.7,8.,radius);
+    float rim=pow(1.-ndv,1.5);
+    float beam=dot(normal,normalize(vec3(-.37,.49,.8)));
+    float glint=smoothstep(mix(.67,.965,nearView),.997,beam);
+    float bounce=smoothstep(.80,.984,dot(normal,normalize(vec3(.45,-.72,.57))));
+    float caustic=pow(max(dot(normal,normalize(vec3(.29,-.86,.41))),0.),10.);
+    vec3 glass=refracted*vec3(.93,.966,.995)*(.65+.29*ndv+.31*caustic);
+    vec3 sky=outgoingLight*.085+vec3(.34,.41,.47);
+    outgoingLight=mix(glass,sky,fresnel)+vec3(.96,.986,1.)*(mix(.64,.91,nearView)*glint+.24*bounce+.12*rim);
+    // Preserve a bright subpixel highlight as the bead approaches a pixel.
+    outgoingLight+=vec3(.07,.09,.10)*(1.-nearView)*ndv;
+    diffuseColor.a=beadData.x>0.?.43:.985;
     #include <opaque_fragment>`)
   }
  }
@@ -175,14 +188,14 @@ export function surface(o){
 }
 // Orthographic rain shadow from the direction of travel. Store coverage in garment coordinates.
 function exposure(dir){
- const a=V().crossVectors(dir,V(0,0,1)).normalize(),b=V().crossVectors(dir,a).normalize(),size=176
+ const a=V().crossVectors(dir,V(0,0,1)).normalize(),b=V().crossVectors(dir,a).normalize(),size=256
  let depth=new Float32Array(size*size).fill(100)
  const p=V(),N=V()
  for(const {o,exposure} of items){
  const {position,normal}=o.geometry.attributes
  for(let j=0;j<position.count;j++){
   p.fromBufferAttribute(position,j);N.fromBufferAttribute(normal,j)
-  const x=Math.round(p.dot(a)*146)+88,y=Math.round(p.dot(b)*146)+88
+  const x=Math.round(p.dot(a)*146)+128,y=Math.round(p.dot(b)*146)+128
   let z=p.dot(dir)
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let k=x+dx+size*(y+dy);depth[k]=Math.min(depth[k],z)}
   exposure[j]=Math.max(0,-dir.dot(N))
@@ -192,7 +205,7 @@ function exposure(dir){
  const pos=o.geometry.attributes.position
  for(let j=0;j<pos.count;j++){
   p.fromBufferAttribute(pos,j)
-  const k=Math.round(p.dot(a)*146)+88+size*(Math.round(p.dot(b)*146)+88)
+  const k=Math.round(p.dot(a)*146)+128+size*(Math.round(p.dot(b)*146)+128)
   exposure[j]*=1-.955*sat((p.dot(dir)-depth[k]-.022)/.042)
  }
  const idx=o.geometry.index.array,avg=new Float32Array(pos.count),cnt=new Uint16Array(pos.count)
@@ -248,8 +261,8 @@ export function stepWeather(dt,model,scale,zoom=1,cam){
  acc+=dt
  while(acc>=1/90){integrate(1/90,dir);acc-=1/90}
  field.needsUpdate=true;uniforms.amount.value=scale;uniforms.timeSec.value=time
- let key=[model.uuid,weather.azimuth,weather.tilt,Math.round(fit.Main*15)].join('-')
- if(key!==prev){
+ let key=[model.uuid,weather.azimuth,weather.tilt,Math.round(fit.Main*15),Math.round(fit.L_lift*9),Math.round(fit.R_lift*9)].join('-')
+ if(weather.rain>0&&key!==prev){
   items=wetItems.filter(item=>item.o.parent===model)
   exposure(rain);prev=key
  }
@@ -264,4 +277,4 @@ export function stepWeather(dt,model,scale,zoom=1,cam){
  passBy(model,rain,scale)
  window.waterStats=runoff(model,items,weather.rain,dt,surface,rain,zoom,dir.multiplyScalar(.12*weather.wind**2),cam)
 }
-export function dry(){for(const {o} of wetItems)resetWater(o.parent);for(const {saturation} of wetItems){saturation.array.fill(0);saturation.needsUpdate=true}}
+export function dry(){lastWet=-Infinity;for(const model of new Set(wetItems.map(({o})=>o.parent)))resetWater(model);for(const {saturation} of wetItems){saturation.array.fill(0);saturation.needsUpdate=true}}

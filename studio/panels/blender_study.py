@@ -29,7 +29,8 @@ def ramp(a,b,x):
     q=np.clip((x-a)/(b-a),0,1)
     return q*q*(3-2*q)
 def bell(v,w): return exp(-(v/w)**2)
-def sculpt(p):
+exec(Path('crown.py').read_text())
+def sculpt(p,trim=None):
     # Millimetres, +z towards chest. Shape transitions shared by adjacent panels.
     x,y,z=(p*1000).T
     u=abs(x);s=np.sign(x);h=390-y
@@ -80,7 +81,14 @@ def sculpt(p):
     height-=hood*(top*(8+18*rear+9*(u/110)**2)+.17*np.maximum(z-92,0))
     height-=hood*(3*bell(h-7,61)*bell(x-38,45)+14*top*bell(x,48))
     width+=hood*s*4*fold(h-119-.42*z+12*s,14)*side
-    return np.stack([width,height,depth],axis=1)/1000
+    result=np.stack([width,height,depth],axis=1)/1000
+    if trim is None:
+        for name,indices in panels.items():
+            if name.lower().startswith(('hood ','l hood','r hood','peak')):
+                result[indices]=raise_crown(np.stack([width,height,depth],axis=1)[indices]/1000)
+    elif any(k in trim.lower() for k in ('hood','peak','crown','brim','drawcord','face binding')):
+        result=raise_crown(result)
+    return result
 
 
 sc=bpy.context.scene

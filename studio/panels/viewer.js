@@ -1,3 +1,5 @@
+import {armFrame} from './arms'
+import {waterPass} from './waterPass'
 import {shapeSleeve} from './silhouette'
 import {feature} from './feature-film'
 import {updateCuffs} from './cuffs'
@@ -10,7 +12,7 @@ import {buildMenu,closeup} from './inspection'
 import {studio} from './lighting'
 import {hardware} from './hardware'
 let elapsed=0
-import {fit} from './fit'
+import {fit,travelMM} from './fit'
 import {initWeather,stepWeather,addRain,weather,surface,dry} from './weather'
 let delta=1/30,previous=0
 import * as T from 'three'
@@ -84,25 +86,33 @@ function resize(){
 onresize=resize;resize()
 function select(j){i=j;models.forEach((m,k)=>m.visible=k===j);$('#name').textContent=names[j];document.querySelectorAll('nav button').forEach((b,k)=>b.classList.toggle('sel',k===j));dirty=true}
 function point(x,y){return new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight)}
-function intersect(p){
+function intersect(p,full=false){
  ray.setFromCamera(p,cam)
- return ray.intersectObject(models[i],true).find(hit=>{
+ const first=ray.intersectObject(models[i],true).find(hit=>{
   for(let m=hit.object;m;m=m.parent)if(!m.visible)return false
   return true
- })?.point
+ })
+ return full?first:first?.point
 }
 let apart=false,spread=0
 function partsMode(v){
  apart=v;$('#pieces').classList.toggle('sel',apart)
 }
 $('#pieces').onclick=()=>{stop();partsMode(!apart);state.z=dest.z=1;state.x=dest.x=state.y=dest.y=0}
+// Reserve space for the toolbar at jacket scale only.
+function frameHeight(z){
+ const space=film?0:(innerWidth<=1320?137:88)
+ const full=film?span:Math.max(span,.529/Math.max(.24,.5-space/innerHeight))
+ return (span+(full-span)*(1-ease(z-1)))/z*.5*(1+.3*spread)*armFrame(aspect,span,z)
+}
 function update(){
- const {x,y,z,a,b}=state,h=span/z*.5*(1+.3*spread)
+ const {x,y,z,a,b}=state,h=frameHeight(z)
  Object.assign(cam,{top:y+h,bottom:y-h,left:x-aspect*h,right:x+aspect*h})
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
- models[i].children.forEach(m=>{if(/(hood|crown)_lining/i.test(m.name))m.visible=spread>.02;m.position.copy(m.userData.offset).multiplyScalar(spread)})
+ models[i].children.forEach(m=>{if(/(hood|crown)_lining/i.test(m.name))m.visible=spread>.84;m.position.copy(m.userData.offset).multiplyScalar(spread)})
  models[i].rotation.set(b,a,0);models[i].updateMatrixWorld()
 }
+let shadowKey
 function draw(follow=null){
 
 
@@ -121,7 +131,13 @@ function draw(follow=null){
  if(beads)beads.visible=spread<.025
  floor.visible=state.z<1.45&&spread<.1&&Math.abs(state.b)<.25
  uni.mag.value=state.z;uni.focal.value=focus;uni.iris.value=[1,.38,0][ap]
- R.setRenderTarget(target);R.clear();R.render(scene,cam);R.setRenderTarget(null);R.render(screen,flat)
+ // Beyond 4x the wind lattice is stationary. Reuse its shadow map
+ // until the model, pose, sun-facing angle or detail level changes.
+ const key=[i,state.a,state.b,spread,rig.revision,fit.volume,fit.cinch,state.z].join('/')
+ R.shadowMap.autoUpdate=false
+ R.shadowMap.needsUpdate=state.z<4||shadowKey!==key
+ shadowKey=key
+ waterPass(R,target,scene,cam,beads);R.render(screen,flat)
  $('#meter').textContent=state.z.toFixed(1)+'×'
  ;['full','fabric','thread'].forEach((n,j)=>$('#'+n).classList.toggle('sel',j===(state.z<6?0:state.z<120?1:2)))
  dirty=false
@@ -201,6 +217,9 @@ function inspection(id,zoom,angle){
  return shot.pose
 }
 function prepareDetail(id){
+ if(id==='vent')for(const [key,val] of [['R_lift',95],['R_vent',76]]){
+  const input=$('#'+key);input.value=val;input.oninput()
+ }
  if(id==='label'||id==='teeth'||id==='slider'||id==='pull'){
   const slider=$('#Main')
   slider.value=id==='label'?72:id==='teeth'?0:25
@@ -218,16 +237,23 @@ buildMenu(id=>{
 $('#save').onclick=()=>{draw();let el=document.createElement('a');el.href=canvas.toDataURL();el.download='Beta-AR-detail.png';el.click()}
 canvas.onwheel=e=>{
  e.preventDefault();if(anim!==null||flight)stop()
- const p=point(e.clientX,e.clientY),z=clamp(dest.z*Math.exp(-e.deltaY*(e.ctrlKey?.013:.0028)),1,1100),k=.5*span*(1/dest.z-1/z)
+ const p=point(e.clientX,e.clientY),z=clamp(dest.z*Math.exp(-e.deltaY*(e.ctrlKey?.013:.0028)),1,1100),k=frameHeight(dest.z)-frameHeight(z)
  const hit=intersect(p);if(!hit&&z>dest.z)return;if(hit){focus=3-hit.z;dirty=true}
  dest.x+=p.x*k*aspect;dest.y+=p.y*k;dest.z=z
  if(z===1){dest.x=dest.y=0}
 }
-canvas.onpointerdown=e=>{stop();drag={x:e.clientX,y:e.clientY,hit:intersect(point(e.clientX,e.clientY)),dist:0};canvas.setPointerCapture(e.pointerId)}
+canvas.onpointerdown=e=>{stop()
+ const hit=intersect(point(e.clientX,e.clientY),true)
+ drag={x:e.clientX,y:e.clientY,hit:hit?.point,dist:0,cord:/^[LR]_lock_/.test(hit?.object.name),start:e.clientY,tension:fit.cinch};canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{
  if(!drag)return
  const x=e.clientX-drag.x,y=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.dist+=Math.hypot(x,y)
- if(e.shiftKey||e.buttons===2||(!drag.hit&&state.z>2)){state.x-=span*x/innerHeight/state.z;state.y+=span*y/innerHeight/state.z}
+ if(drag.cord){
+  const slider=$('#cinch')
+  slider.value=Math.round(100*(drag.tension+(e.clientY-drag.start)*(cam.top-cam.bottom)/innerHeight*1000/travelMM))
+  slider.oninput();dirty=true;return
+ }
+ if(e.shiftKey||e.buttons===2||(!drag.hit&&state.z>2)){state.x-=2*frameHeight(state.z)*x/innerHeight;state.y+=2*frameHeight(state.z)*y/innerHeight}
  else{
  let m=models[i],p=drag.hit?.clone().applyMatrix4(m.matrixWorld.clone().invert())
  state.a+=x*.005;state.b=clamp(state.b+y*.005,-1.44,1.44)
@@ -240,17 +266,28 @@ canvas.onpointermove=e=>{
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerup=canvas.onpointercancel=e=>{if(drag?.dist<4&&drag.hit){focus=3-drag.hit.z;dirty=true}drag=null}
-Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,''))).then(arr=>{
+function decode(s){return Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+const shared=decode(files[0])
+Promise.all(files.slice(1).map(s=>{
+ const prefix=decode(s),bytes=new Uint8Array(prefix.length+shared.length)
+ bytes.set(prefix);bytes.set(shared,prefix.length)
+ return loader.parseAsync(bytes.buffer,'')
+})).then(arr=>{
  arr.forEach(({scene:m},j)=>{scene.add(m);models.push(m);m.traverse(o=>{if(o.isMesh){shapeSleeve(o);cloth(o);surface(o)
  o.geometry.computeBoundingBox()
  let c=o.geometry.boundingBox.getCenter(V())
- let part=o.name.toLowerCase(),side=part.startsWith('l_')?-1:1
+ let part=o.name.toLowerCase(),side=/^(l_|left_)/.test(part)?-1:1
  let shift=c.clone().multiply(V(.22,.17,.42))
  if(/sleeve|gusset|cuff|forearm|armhole|outer|rear_/.test(part))shift.x+=side*.083
  if(/hood|peak|crown|drawcord|face_binding|brim/.test(part))shift.y+=.061
  if(/^(main|l_pocket|r_pocket)/.test(part)&&!part.includes("bag"))shift=V(part.startsWith("main")?0:side*.025,0,.168)
  if(/yoke/.test(part))shift.y+=.037
  if(/lining|inside|neck_printing|pocket_bag|storm_guard|internal/.test(part))shift.z-=.044
+ if(/hood|drawcord|face_binding/.test(part))
+  shift=V(/cheek|face_binding|drawcord|lock|elastic/.test(part)?side*.083:0,part.includes('rear')?.116:.075,part.includes('rear')?-.09:.045)
+ if(/lock|elastic/.test(part))shift=V(side*.021,.064,.048)
+ if(/crown|peak|brim/.test(part))shift=V(0,.16,/peak|brim/.test(part)?.106:0)
+ if(/(hood|crown)_lining/.test(part))shift=V(-.413,.098,-.09)
  o.userData.offset=shift
  }})
  neckLabel(m,surface)
