@@ -1,3 +1,4 @@
+import {studio} from './lighting'
 import {hardware} from './hardware'
 let elapsed=0
 import {fit} from './fit'
@@ -10,9 +11,7 @@ const $=s=>document.querySelector(s),film=location.hash==='#film',R=new T.WebGLR
 document.body.prepend(R.domElement)
 const canvas=R.domElement,cam=new T.OrthographicCamera(-1,1,1,-1,.1,6),scene=new T.Scene(),models=[],loader=new GLTFLoader(),ray=new T.Raycaster()
 cam.position.z=3
-scene.add(new T.HemisphereLight(0xfffcf4,0xe0d9d1,1.69))
-function light(x,y,z,p,color){let l=new T.DirectionalLight(color,p);l.position.set(x,y,z);scene.add(l)}
-light(-3,4,4,1.8,0xfff6e9);light(2,1,-2,2.0,0xdde9ff);light(-2,0,-3,1.45,0xffffff)
+const floor=studio(R,scene)
 let target=new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1),samples:4})
 const screen=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const uni={image:{value:target.texture},depth:{value:target.depthTexture},res:{value:new T.Vector2()},focal:{value:3},mag:{value:1},iris:{value:1}}
@@ -24,8 +23,20 @@ screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:un
  if(d>.99999){
   vec2 p=v-.5;p.x*=res.x/res.y;
   vec3 falling=col;col=mix(vec3(.57,.55,.51),vec3(.91,.89,.84),exp(-dot(p,p)*1.6));
-  p.y+=.361;p.x-=.02;
-  col*=1.-.58*clamp(falling.b*2.,0.,1.);col*=1.-.29*exp(-p.x*p.x*22.-p.y*p.y*780.)*(1.-smoothstep(1.,1.7,mag));
+  p.y+=.389;p.x-=.02;
+  if(v.y<.38&&mag<1.5){
+   vec2 os=vec2(0.,1.);
+   float shade=0.,samples=0.;
+   for(int i=0;i<32;i++){
+    os=mat2(-.737,-.676,.676,-.737)*os;
+    vec2 uv=v+os*sqrt((float(i)+.5)/32.)*vec2(.048,.028);
+    if(texture2D(depth,uv).r>.99999){
+     shade+=texture2D(image,uv).b;samples+=1.;
+    }
+   }
+   falling.b=mix(falling.b,shade/max(samples,1.),.93);
+  }
+  col*=1.-.52*clamp(falling.b*2.,0.,1.);col*=1.-.16*exp(-p.x*p.x*29.-p.y*p.y*1850.)*(1.-smoothstep(1.,1.7,mag));
  }else{
   if(mag<6.){
   vec2 os=vec2(0.,1.);
@@ -88,6 +99,7 @@ function draw(){
  stepWeather(delta,models[i],(1-spread)*(1-ease((state.z-1)/3)))
  const beads=models[i].getObjectByName('Beads')
  if(beads)beads.visible=spread<.025
+ floor.visible=state.z<1.45&&spread<.1&&Math.abs(state.b)<.25
  uni.mag.value=state.z;uni.focal.value=focus;uni.iris.value=[1,.38,0][ap]
  R.setRenderTarget(target);R.clear();R.render(scene,cam);R.setRenderTarget(null);R.render(screen,flat)
  $('#meter').textContent=state.z.toFixed(1)+'×'
@@ -207,8 +219,10 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  document.body.className='film'
  window.study=t=>{
  delta=1/24;weather.wind=.95*(ease((t-.6)/1.2)-ease((t-4.4)/1.45));weather.from=270-180*ease((t-2.4)/1.1)
- weather.wind=.12;weather.rain=.99*(1-ease((t-3)/1.5));weather.azimuth=10;weather.tilt=64
- state=preset(3+8*ease(t/4),-.24+.18*ease(t/6),.09,.014);ap=2
+ weather.wind=.45
+ const q=ease(t/3)-ease((t-3)/3)
+ state={a:-1.2+2.05*ease(t/6),b:.04+.065*q,x:0,y:.162*q,z:1+1.32*q}
+ fit.Main=.42*q
  draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
  }
  window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}

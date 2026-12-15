@@ -95,11 +95,16 @@ export function surface(o){
  float brim=smoothstep(.35,.395,p.y)*smoothstep(.045,.11,p.z);
  d=mix(d,texture(motion,vec3(coord.x,.88,.66)).xyz,brim*.92);
  }
+ // Taper the outer arm away from the shared armhole and elbow seam.
+ float upper=smoothstep(.191,.265,abs(p.x))*(1.-smoothstep(.28,.37,abs(p.x)));
+ upper*=smoothstep(-.19,-.04,p.y)*(1.-smoothstep(.05,.186,p.y));
+ p.x-=sign(p.x)*upper*.012;
+ p.z-=upper*.096*(p.z-.018);
  return tailor(p)+amount*d;
  }\n`+s.vertexShader.replace('#include <beginnormal_vertex>',`
  #include <beginnormal_vertex>
  opening=slit;wet=soak;
- if(amount>.0001||hoodPiece>.5){
+ if(amount>.0001||hoodPiece>.5||abs(position.x)>.19){
  vec3 T=normalize(cross(abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),normal));
  vec3 B=cross(normal,T);
  vec3 p0=moveFabric(position);
@@ -119,6 +124,17 @@ export function surface(o){
    `)
   }
  }
+ if(!o.isInstancedMesh){
+  o.castShadow=o.receiveShadow=true
+  const depth=o.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+  depth.onBeforeCompile=s=>{
+   const shader={vertexShader:s.vertexShader,fragmentShader:'',uniforms:s.uniforms}
+   m.onBeforeCompile(shader)
+   s.vertexShader=shader.vertexShader.replace('transformed=moveFabric(position);','transformed=moveFabric(position); opening=slit;')
+   s.fragmentShader='varying float opening;\n'+s.fragmentShader.replace('void main() {','void main() { if(opening<0.)discard;')
+  }
+  depth.customProgramCacheKey=()=>weave?'wovenDepth':'trimDepth'
+ }
  if(o.isInstancedMesh){
   const previous=m.onBeforeCompile
   m.onBeforeCompile=s=>{
@@ -135,7 +151,7 @@ export function surface(o){
     vec3 anchor=instanceMatrix[3].xyz;
     vec3 delta=moveFabric(anchor)-anchor;
     transformed=position+inverse(mat3(instanceMatrix))*delta;
-   `).replace('if(amount>.0001||hoodPiece>.5)','if(false)')
+   `).replace('if(amount>.0001||hoodPiece>.5||abs(position.x)>.19)','if(false)')
   }
  }
  m.customProgramCacheKey=()=>o.isInstancedMesh?'water':weave?'wovenWeather':'trimWeather'

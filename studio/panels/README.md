@@ -52,3 +52,11 @@ Warp-oriented highlights and small creases follow each flattened panel. The virt
 ### Runoff
 
 Rain exposure seeds up to 2,800 drops per colourway. Each bead follows gravity projected onto its local panel and merges by volume with nearby beads. Drops leave moisture at their sample points and drain at boundaries. The simulation uses the underlying surface before wind and hood displacement. Expanded views hide the beads.
+
+### Studio
+
+A filtered room environment lights the shell and hardware. A shadow pass follows the deformed fabric and openings, with a softened floor shadow at full view. Ambient occlusion uses visible depth. Reflected light comes from the room map, so the jacket does not bounce coloured light onto itself.
+
+For the six-second release film, run node study.cjs after packing the viewer, then encode only the first 144 frames.
+
+    ffmpeg -framerate 24 -i frames/%d.jpg -frames:v 144 -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart study.mp4

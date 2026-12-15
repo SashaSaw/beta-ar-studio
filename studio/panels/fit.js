@@ -23,11 +23,11 @@ vec3 tailor(vec3 p){
  if(hoodPiece<.5)return p;
  float down=1.-hoodFit.x,c=hoodFit.y;
  float height=smoothstep(.204,.41,p.y),rim=smoothstep(.032,.108,p.z);
- float fold=sin(104.*p.y+31.*p.z+12.*p.x)*sin(3.14159*height);
+ float fold=sin(82.*p.y+24.*p.z+12.*p.x+1.25*sin(36.*p.y+28.*p.x-11.*p.z))*sin(3.14159*height);
  float crown=smoothstep(.32,.395,p.y);
  float gather=c*rim*(1.-crown*.54);
  float rear=1.-smoothstep(-.1,.05,p.z);
- p.x*=1.-height*.075-gather*.32*height-down*.13*height+fold*(.025+.058*down+.048*gather);
+ p.x*=1.-height*.075-gather*.32*height-down*.13*height+fold*(.014+.047*down+.039*gather);
  p.z+=rear*(.029*height+.009*down*fold)-height*down*.055-.014*gather*height;
  p.y-=height*(.073*down+.018*rear+.009*c)+.0012*fold*down;
  p.y-=max(0.,p.z-.085)*crown*(.19+.25*down);
