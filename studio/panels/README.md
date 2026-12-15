@@ -1,13 +1,14 @@
 # Beta AR • Panel and weather study
 
-Open the downloaded HTML in a WebGL 2 browser. The page works offline and includes the five model files. Each new release includes a six-second feature study. Run node pack.cjs and node study.cjs in this directory to render the sequence at 24 fps.
+Open the downloaded HTML in a WebGL 2 browser. The page works offline and includes the five model files. The Detail release includes a 20-second close-up film.
 
 ## Inspect the jacket
 
+- **Details** moves the camera to ten inspection points. Slider and pull views position the main zip partway down. Teeth closes the chain and Neck label opens it. Rain turns on a front shower. The lens switches to All sharp.
 - **Panels** separates groups of pieces and hardware. Rotate to see the inside. Select **Jacket** to reassemble and reset the view.
 - Drag to orbit, Shift-drag to pan and scroll over the jacket to zoom. Click to focus. The aperture button cycles depth of field. **Thread** centres on a fabric sample. **Save frame** exports a PNG.
 - **Weather** controls wind strength and direction independently of rain rate, tilt and direction. The directions refer to the garment in its initial front view. 0° means from the front, 90° from screen right, 180° from behind and 270° from screen left. Rain tilt starts vertically down. For a side-by-side test, use **Storm**, change the rain angle, then use **Dry shell** to reset moisture. A rain rate of zero allows gradual drying.
-- Wind and airborne streaks fade during macro inspection to keep the focal point steady. Wetness still accumulates. Each colourway retains its own moisture when you switch.
+- Wind motion and background rain fade during macro inspection to keep the focal point steady. Wetness still accumulates. Each colourway retains its own moisture when you switch.
 
 ## Construction
 
@@ -15,15 +16,15 @@ Each GLB has 56 fabric pieces and 172 meshes in total. The cheek, crown, peak an
 
 Panel-layout.svg contains the flattened surfaces. The orange marks indicate main and hand-pocket zip locations. The marker dots show edge samples. The source includes the full coordinate arrays in pattern.npz. The layout uses least-squares conformal flattening with scale restored from 3D edge lengths. Double curvature distorts flat lengths. 3D edge matching does not guarantee that independently flattened edges can be sewn together without adjustment.
 
-This is a visual reconstruction informed by product views. Colours, cloth structure, dimensions, pocket bags and hidden layers are inferred. It is not an Arc’teryx factory pattern. Do not cut fabric from the diagram without physical measurements, fitting, seam allowances, interfacing and a test garment. The five variants use the same reconstructed cut. A small portion of the flat product photograph provides the neck label. The source mark and product images belong to the respective rights holders. No commercial publication clearance is included.
+This is a visual reconstruction informed by product views. Colours, cloth structure, dimensions, pocket bags and hidden layers are inferred. It is not an Arc’teryx factory pattern. Do not cut fabric from the diagram without physical measurements, fitting, seam allowances, interfacing and a test garment. The five variants use the same reconstructed cut. The archived model includes a photo crop. Detail replaces it with a reconstructed collar patch and typeset artwork. The source mark and product images belong to the respective rights holders. No commercial publication clearance is included.
 
 ## Physics and rendering
 
-The real-time viewer uses a reduced spring lattice stepped at 90 Hz. Directional pressure and gusts load the surface according to orientation. The shoulder zone and zip have more restraint. Displacements are interpolated onto panels and hardware, with shading normals updated during motion. Rain exposure uses a projected depth grid of the rest shape. Accumulated moisture changes colour, roughness and beading. The streaks illustrate the rain direction. The simulation omits cloth self-collision, fluid dynamics, calibrated fabric constants and individual drop impacts. Strong gusts can distort small details. Ordinary GLB viewers display the static models. The weave, weather and controls run in Three.js.
+The real-time viewer uses a reduced spring lattice stepped at 90 Hz. Directional pressure and gusts load the surface according to orientation. The shoulder zone and zip have more restraint. Displacements are interpolated onto panels and hardware, with shading normals updated during motion. Rain exposure uses a projected depth grid of the rest shape. Accumulated moisture changes colour, roughness and beading. The contact model uses sampled rain-facing triangles and coarse cloth self-contact. Material constants are estimates. Strong gusts can distort small details. Ordinary GLB viewers display the static models. The weave, weather and controls run in Three.js.
 
 ## Rebuild
 
-Run npm ci in Field/studio with Node 22. To regenerate geometry use Python 3.12 with NumPy, scipy, opencv-python-headless, Pillow and resvg-py. The supplied models are ready for use.
+Run npm ci in studio with Node 22. To regenerate geometry use Python 3.12 with NumPy, scipy, opencv-python-headless, Pillow and resvg-py. Skip the first three Python steps to use the supplied source models.
 
 From the panels directory run the following commands.
 
@@ -34,8 +35,12 @@ From the panels directory run the following commands.
     .venv/bin/python blender_study.py
     node pack.cjs
     node verify.cjs
-    node animate.cjs
-    ffmpeg -framerate 30 -i frames/%d.jpg -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart Beta-Field.mp4
+    node check-seams.cjs
+    node sweep.cjs
+    node inspect-details.cjs
+    sh render-film.sh
+    node snapshot.cjs
+    .venv/bin/python snapshot.py
 
 The verification and video scripts use Chrome. The mesh generator is build.py. Edit weather.js for dynamics, weave.js for the macro shader, and viewer.js for the controls and camera path.
 
@@ -49,19 +54,23 @@ Fit adjusts the crown volume and drawcord tension. A shared displacement functio
 
 ### Finish
 
-Warp-oriented highlights and small creases follow each flattened panel. The virtual 2.85 mm stitch spacing follows measured edge lengths. Stitching and thread relief are shader details. The material values are visual estimates.
+Warp-oriented highlights and small creases follow each flattened panel. The virtual 2.85 mm stitch spacing follows measured edge lengths. Detail uses arched three-dimensional stitch bodies and curved satin embroidery anchored to the yoke. The shaders add filament texture and woven relief. The material values are visual estimates.
 
 ### Runoff
 
-Rain exposure seeds up to 2,800 drops per colourway. Each bead follows gravity projected onto its local panel and merges by volume with nearby beads. Drops leave moisture at their sample points and drain at boundaries. The simulation uses the underlying surface before wind and hood displacement. Expanded views hide the beads.
+Rain exposure seeds up to 3,200 approaching drops and surface beads per colourway. Additional ellipsoids pass outside the garment. Each bead follows gravity projected onto its local panel and merges by volume with nearby beads. Drops leave moisture at their sample points and drain at boundaries. Impact paths start from sampled surface hits. The simulation runs on the underlying triangles and the rendered drops follow their displaced corners. Drops do not independently collide with every thread or fitting. Expanded views hide the beads.
 
 ### Studio
 
 A filtered room environment lights the shell and hardware. A shadow pass follows the deformed fabric and openings, with a softened floor shadow at full view. Ambient occlusion uses visible depth. Reflected light comes from the room map, so the jacket does not bounce coloured light onto itself.
 
-For the six-second release film, run node study.cjs after packing the viewer, then encode only the first 144 frames.
+### Detail • v0.13
 
-    ffmpeg -framerate 24 -i frames/%d.jpg -frames:v 144 -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart study.mp4
+The main zip applies a common displacement to matching panel edges. The hood deformation stays pinned at the neckline. The regression test probes 2,459 edge groups through opening and closing. Its measurements cover the paired outer shell coordinates. The secondary openings still use cutouts and fitted tapes. Tiny hardware intersections remain possible.
+
+Use Beta-Detail.html for live weather, fit and all five colours. Beta-Detail.blend is a dry, closed Larch snapshot with an editable shell, separate trim objects, cuff fibres and topstitches converted to curves. Wear, highlights and fine fibres use different shading in Blender and WebGL. Blender trim stays in its captured pose during shell edits. Save a separate copy before changing the shell. To export edited base geometry, start from the Atelier cage and follow the instructions below. The viewer adds elbow allowance after export.
+
+The release film uses feature-film.js at 24 fps. The standalone comparison page uses close-up captures from the first seam repair and the final build. Hardware can be at a slightly different point in its swing between the two shots.
 
 ### Atelier • Blender 4.5
 

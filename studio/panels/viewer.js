@@ -1,3 +1,12 @@
+import {shapeSleeve} from './silhouette'
+import {feature} from './feature-film'
+import {updateCuffs} from './cuffs'
+import {updateCords} from './cords'
+import {updateZippers} from './zippers'
+import {embroidery} from './embroidery'
+import {neckLabel} from './label'
+import {setupStitches,updateStitches} from './stitches'
+import {buildMenu,closeup} from './inspection'
 import {studio} from './lighting'
 import {hardware} from './hardware'
 let elapsed=0
@@ -77,7 +86,10 @@ function select(j){i=j;models.forEach((m,k)=>m.visible=k===j);$('#name').textCon
 function point(x,y){return new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight)}
 function intersect(p){
  ray.setFromCamera(p,cam)
- return ray.intersectObject(models[i],true)[0]?.point
+ return ray.intersectObject(models[i],true).find(hit=>{
+  for(let m=hit.object;m;m=m.parent)if(!m.visible)return false
+  return true
+ })?.point
 }
 let apart=false,spread=0
 function partsMode(v){
@@ -91,12 +103,20 @@ function update(){
  models[i].children.forEach(m=>{if(/(hood|crown)_lining/i.test(m.name))m.visible=spread>.02;m.position.copy(m.userData.offset).multiplyScalar(spread)})
  models[i].rotation.set(b,a,0);models[i].updateMatrixWorld()
 }
-function draw(){
+function draw(follow=null){
 
 
+ elapsed+=delta;const rig=hardware(models[i],delta,weather.wind,weather.from,elapsed)
+ if(follow)state=follow()
  update()
- elapsed+=delta;hardware(models[i],delta,weather.wind,weather.from,elapsed)
- stepWeather(delta,models[i],(1-spread)*(1-ease((state.z-1)/3)))
+ const model=models[i]
+ // Update attached components only after the panels have moved.
+ setupStitches(model,surface);updateStitches(model,state.z,spread,cam)
+ embroidery(model,surface,state.z)
+ updateZippers(model,rig,state.z,spread,surface)
+ updateCords(model,rig,state.z,spread,surface,elapsed)
+ updateCuffs(model,state.z,surface,cam)
+ stepWeather(delta,model,(1-spread)*(1-ease((state.z-1)/3)),state.z,cam)
  const beads=models[i].getObjectByName('Beads')
  if(beads)beads.visible=spread<.025
  floor.visible=state.z<1.45&&spread<.1&&Math.abs(state.b)<.25
@@ -114,7 +134,9 @@ function preset(z,a=-.26,b=.13,shift=0){
  const mesh=models[i].getObjectByName("R_front_yoke")
  const inv=mesh.matrixWorld.clone().invert()
  ray.ray.applyMatrix4(mesh.matrixWorld)
- const p=ray.intersectObject(mesh)[0].point.applyMatrix4(inv).applyEuler(new T.Euler(b,a,0))
+ const hit=ray.intersectObject(mesh)[0]
+ const p=hit?hit.point.applyMatrix4(inv):V().fromBufferAttribute(mesh.geometry.attributes.position,49*22+18)
+ p.applyEuler(new T.Euler(b,a,0))
  focus=3-p.z;return {x:p.x,y:p.y,z,a,b}
 }
 function tour(t){
@@ -173,6 +195,26 @@ for(const el of document.querySelectorAll('#drawer input[type=range]'))el.oninpu
 $('#storm').onclick=()=>{Object.assign(weather,{wind:.89,rain:.86,from:270,azimuth:320,tilt:51});sync()}
 $('#dry').onclick=()=>{weather.rain=0;dry();sync()}
 sync()
+function inspection(id,zoom,angle){
+ const shot=closeup(models[i],id,zoom,angle)
+ focus=shot.focus
+ return shot.pose
+}
+function prepareDetail(id){
+ if(id==='label'||id==='teeth'||id==='slider'||id==='pull'){
+  const slider=$('#Main')
+  slider.value=id==='label'?72:id==='teeth'?0:25
+  slider.oninput()
+ }
+ if(id==='rain'){Object.assign(weather,{rain:.88,tilt:61,azimuth:14});sync()}
+}
+buildMenu(id=>{
+ stop();partsMode(false);prepareDetail(id)
+ ap=2;$('#lens').textContent='All sharp'
+ draw()
+ const to=inspection(id)
+ flight={from:{...state},to,at:performance.now(),ms:900}
+})
 $('#save').onclick=()=>{draw();let el=document.createElement('a');el.href=canvas.toDataURL();el.download='Beta-AR-detail.png';el.click()}
 canvas.onwheel=e=>{
  e.preventDefault();if(anim!==null||flight)stop()
@@ -199,7 +241,7 @@ canvas.onpointermove=e=>{
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerup=canvas.onpointercancel=e=>{if(drag?.dist<4&&drag.hit){focus=3-drag.hit.z;dirty=true}drag=null}
 Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,''))).then(arr=>{
- arr.forEach(({scene:m},j)=>{scene.add(m);models.push(m);m.traverse(o=>{if(o.isMesh){cloth(o);surface(o)
+ arr.forEach(({scene:m},j)=>{scene.add(m);models.push(m);m.traverse(o=>{if(o.isMesh){shapeSleeve(o);cloth(o);surface(o)
  o.geometry.computeBoundingBox()
  let c=o.geometry.boundingBox.getCenter(V())
  let part=o.name.toLowerCase(),side=part.startsWith('l_')?-1:1
@@ -211,21 +253,26 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  if(/lining|inside|neck_printing|pocket_bag|storm_guard|internal/.test(part))shift.z-=.044
  o.userData.offset=shift
  }})
+ neckLabel(m,surface)
  const b=document.createElement('button');b.title=names[j];b.setAttribute('aria-label',names[j]);b.style.background=['#eda727','#222125','#c2c3ca','#32534c','#777e97'][j]
  b.onclick=()=>{stop();select(j)};$('nav').append(b)})
  initWeather(models[0]);addRain(scene);select(0);draw();window.ready=true
  if(!film)requestAnimationFrame(loop)
  else {
  document.body.className='film'
- window.study=t=>{
- delta=1/24;weather.wind=.95*(ease((t-.6)/1.2)-ease((t-4.4)/1.45));weather.from=270-180*ease((t-2.4)/1.1)
- weather.wind=.45
- const q=ease(t/3)-ease((t-3)/3)
- state={a:-1.2+2.05*ease(t/6),b:.04+.065*q,x:0,y:.162*q,z:1+1.32*q}
- fit.Main=.54*q
- draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
+ window.detail=(id,z,angle=0)=>{
+  prepareDetail(id);delta=1/24;ap=2;draw()
+  state=inspection(id,z,angle);draw()
+  return canvas.toDataURL('image/jpeg',.97).split(',')[1]
  }
- window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}
+ window.testRig={fit,weather,models,draw,uncull(){updateCuffs(models[i],14,surface)},setPose(p){state=p},render(){draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}}
+ window.study=t=>{
+  delta=1/24;ap=2
+  feature(t,fit,weather,inspection)
+  draw(()=>feature(t,fit,weather,inspection))
+  return canvas.toDataURL('image/jpeg',.96).split(',')[1]
+ }
+ window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);dry();weather.rain=weather.wind=0;state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}
  window.capture=(t,j=0)=>{select(j);delta=1/30;
  weather.wind=.58+.32*ease((t-1)/2);weather.from=270-177*ease((t-5)/4)
  weather.rain=.88*ease((t-2)/1.3)*(1-ease((t-10)/2));weather.azimuth=310+99*ease((t-5)/3)

@@ -1,3 +1,4 @@
+import {openFront,seamGroups,joinNormals} from './seam'
 import * as T from 'three'
 import {fit,control} from './fit'
 const V=()=>new T.Vector3(),names=['Main','L_pocket','R_pocket','L_vent','R_vent','Internal']
@@ -15,16 +16,18 @@ function build(model){
    f.z=V().crossVectors(f.x,y).normalize()
    f.q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(f.x,y,f.z))
   }
-  return {name,path,angle:0,speed:0,last:0}
+  // Leave enough track beyond the slider nose for both plates and end stop.
+  let length=0
+  for(let i=1;i<path.length;i++)length+=path[i].p.distanceTo(path[i-1].p)
+  return {name,path,limit:Math.max(.5,1-.013/length),angle:0,speed:0,last:0}
  })
  const parts=[]
  for(const o of model.children){
+  if(!o.isMesh||o.isInstancedMesh||o.userData.skipHardware)continue
   const name=o.name,k=names.findIndex(n=>name.startsWith(n+'_')),main=k===0
   const internal=name==='Internal_chest_pocket',move=k>=0&&/slider|bridge|pull|grip/.test(name)
-  const side=/^L_|^Zip/.test(name)?-1:1
-  const front=/^[LR]_(front|pocket|lock|elastic)|^Chest|^Internal|^Zip/.test(name)
+  const side=/^L_|^Left|^Zip/.test(name)?-1:/^R_|^Right|^Chest|^Internal/.test(name)?1:0
   const cut=internal?[5]:/front_shell|front_flank/.test(name)?[side<0?1:2,side<0?3:4]:/rear_|outer_|back_/.test(name)?[side<0?3:4]:[]
-  if(!front&&k<0&&!cut.length)continue
   const g=o.geometry
   if(/_(tape|channel)$/.test(name)){
    // Duplicate the centre column so the two lips have independent edges.
@@ -55,10 +58,36 @@ function build(model){
   }
   const slit=new T.BufferAttribute(new Float32Array(p.count).fill(.04),1)
   g.setAttribute('slit',slit)
-  parts.push({o,p,rest,front,side,k,main,move,meta,slit})
+  parts.push({o,p,rest,side,k,main,move,meta,slit})
   o.frustumCulled=false
  }
- const rig={tracks,parts};rigs.set(model,rig);return rig
+ // Cache candidate host triangles along each pocket before deformation.
+ // The front surface is curved enough to hide a straight ribbon at full travel.
+ for(const {o,rest,side} of parts){
+  if(!/^[LR]_front_(shell|flank|yoke)$/.test(o.name))continue
+  const path=tracks[side<0?1:2].path,idx=o.geometry.index.array
+  for(let j=0;j<idx.length;j+=3){
+   const a=V().fromBufferAttribute(rest,idx[j]),b=V().fromBufferAttribute(rest,idx[j+1]),c=V().fromBufferAttribute(rest,idx[j+2])
+   for(const f of path)if(a.distanceToSquared(f.p)<.029**2)(f.contact??=[]).push({a,b,c})
+  }
+ }
+ const rig={tracks,parts,seams:seamGroups(parts)};rigs.set(model,rig);return rig
+}
+const ray=new T.Ray(),hit=V()
+function fitLip(pt,f,gap,rise){
+ // GLB flips the pattern vertical axis. In the right-handed frame used to
+ // orient the slider the third axis points into the garment.
+ if(!f.contact){pt.addScaledVector(f.z,-gap*.11);return}
+ ray.origin.copy(pt).addScaledVector(f.z,-.017)
+ ray.direction.copy(f.z)
+ let distance=.015
+ for(const {a,b,c} of f.contact){
+  if(!ray.intersectTriangle(a,b,c,false,hit))continue
+  const delta=hit.sub(pt).dot(f.z)
+  if(Math.abs(delta)<Math.abs(distance))distance=delta
+ }
+ if(distance!==.015)pt.addScaledVector(f.z,T.MathUtils.clamp(distance-rise,-.009,.009))
+ else pt.addScaledVector(f.z,-gap*.12)
 }
 function width(t,q){return t<=0||t>=q?0:.012*Math.sin(Math.PI*t/q)*q}
 export function hardware(model,dt,wind,from,time){
@@ -69,13 +98,14 @@ export function hardware(model,dt,wind,from,time){
   if(q!==r.last)changed=true
   r.speed+=h*(wind*13*Math.sin(time*5+k+from*.017)-36*r.angle-5*r.speed)+2*(q-r.last)
   r.angle=T.MathUtils.clamp(r.angle+h*r.speed,-.63,.63);r.last=q
-  const a=q*(r.path.length-1),f=r.path[Math.floor(a)],b=r.path[Math.ceil(a)]
+  r.open=q*r.limit
+  const a=r.open*(r.path.length-1),f=r.path[Math.floor(a)],b=r.path[Math.ceil(a)]
   r.p=f.p.clone().lerp(b.p,a%1)
   r.q=f.q.clone().slerp(b.q,a%1).multiply(r.path[0].q.clone().invert())
   r.swing=new T.Quaternion().setFromAxisAngle(f.z,r.angle).multiply(r.q)
  }
- const centre=tracks[0].p.y,pt=V()
- for(const {o,p,rest,front,side,k,main,move,meta,slit} of parts){
+ const centre=tracks[0].p.y,pt=V(),amount=fit.Main**.3
+ for(const {o,p,rest,side,k,main,move,meta,slit} of parts){
   if(!changed&&!move)continue
   const r=tracks[k],name=o.name,strip=/_(channel|tape)$/.test(name)
   for(let i=0;i<p.count;i++){
@@ -87,19 +117,18 @@ export function hardware(model,dt,wind,from,time){
     const edge=i>=count?1:i%7<=3?-1:1
     if(main)sign=edge*Math.sign(r.path[j].x.x)
     if(!main){
-     const gap=width(j/(r.path.length-1),r.last)
-     pt.addScaledVector(r.path[j].x,edge*gap).addScaledVector(r.path[j].z,gap*.31)
+     const gap=width(j/(r.path.length-1),r.open)
+     pt.addScaledVector(r.path[j].x,edge*gap)
+     fitLip(pt,r.path[j],gap,name.endsWith('_channel')?.00197:.00114)
     }
    }else if(main)sign=/teeth|edge/.test(name)?(name.endsWith('_1')?1:-1):1
-   if((front||main)&&!(main&&move)){
-    const w=Math.max(0,1-Math.max(0,Math.abs(pt.x)-.01)/.19),g=Math.max(0,pt.y-centre)
-    const gap=(.096*Math.tanh(g*3.7))*w*T.MathUtils.smoothstep(pt.z,0,.086)*fit.Main**.3
-    pt.x+=sign*gap;pt.z+=gap*(.36-.52*w)
-   }
+   if(!(main&&move))openFront(pt,sign,centre,amount)
    pt.toArray(p.array,i*3)
   }
-  for(const [i,m] of meta)slit.setX(i,Math.abs(m.w)-width(m.t,tracks[m.id].last)+Math.max(0,Math.abs(m.depth)-.009))
+  for(const [i,m] of meta)slit.setX(i,Math.abs(m.w)-width(m.t,tracks[m.id].open)+Math.max(0,Math.abs(m.depth)-.009))
   slit.needsUpdate=true;p.needsUpdate=true
-  if(move||changed&&(front||main||strip))o.geometry.computeVertexNormals()
+  if(o.geometry.index)o.geometry.computeVertexNormals()
  }
+ if(changed)joinNormals(rig.seams)
+ return rig
 }

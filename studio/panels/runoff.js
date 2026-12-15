@@ -1,74 +1,138 @@
 import * as T from 'three'
-const systems=new WeakMap(),limit=2800,V=()=>new T.Vector3()
+const systems=new WeakMap(),limit=3200,V=()=>new T.Vector3()
 let seed=413
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function create(model,items,surface){
- const g=new T.SphereGeometry(1,8,6)
- g.setAttribute('onHood',new T.InstancedBufferAttribute(new Float32Array(limit),1))
- const beads=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:0x283945,roughness:.085,metalness:.12,transparent:true,opacity:.68,depthWrite:false}),limit)
- beads.frustumCulled=false;beads.userData.offset=V();beads.name='Beads'
+ const levels=[[8,6],[14,10],[32,20],[56,36]].map(([w,h])=>{
+  const g=new T.SphereGeometry(1,w,h)
+  for(const k of ['triA','triB','triC','waterInfo'])
+   g.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(limit*4),4).setUsage(T.DynamicDrawUsage))
+  return g
+ })
+ const beads=new T.InstancedMesh(levels[0],new T.MeshPhysicalMaterial({
+   color:0xe9f4fa,roughness:.072,ior:1.333,metalness:0,transparent:true,depthWrite:false,
+   transmission:0,thickness:.001,attenuationColor:0xd2e5ee,attenuationDistance:.04
+ }),limit)
+ beads.frustumCulled=false;beads.userData.offset=V();beads.name='Beads';beads.raycast=()=>{}
+ beads.instanceMatrix.setUsage(T.DynamicDrawUsage)
  surface(beads)
  beads.count=0;model.add(beads)
  const candidates=[]
  for(const item of items){
   const geo=item.o.geometry,w=Math.max(...geo.index.array.slice(0,3))
   item.w=w;item.h=geo.attributes.position.count/w
-  for(let i=0;i<item.exposure.length;i+=2)candidates.push([item,i])
+  item.hood=+/hood|crown|peak/i.test(item.o.name)
+  for(let i=0;i<item.exposure.length;i++)if(i%w<w-1&&i+w<item.exposure.length)candidates.push([item,i])
  }
- const sys={beads,candidates,pool:[],credit:0,merges:0}
+ const sys={beads,levels,candidates,pool:[],credit:0,merges:0,impacts:0}
  systems.set(model,sys);return sys
 }
 export function resetWater(model){
- const s=systems.get(model);if(s){s.pool=[];s.beads.count=0;s.credit=0}
+ const s=systems.get(model);if(s){
+  s.pool=[];s.beads.count=0;s.credit=0;s.impacts=s.merges=0;s.beads.material.transmission=0
+ }
 }
-const a=V(),b=V(),c=V(),e=V(),du=V(),dv=V(),n=V(),mat=new T.Matrix4(),rot=new T.Quaternion(),scale=V(),axis=V().set(0,0,1)
-export function runoff(model,items,rate,dt,surface){
- if(!rate&&!systems.has(model))return
+const a=V(),b=V(),c=V(),du=V(),dv=V(),n=V(),mat=new T.Matrix4(),rot=new T.Quaternion(),scale=V(),axis=V().set(0,0,1)
+const tangent=V(),cross=V(),basis=new T.Matrix4(),flow=V(),offset=V()
+export function runoff(model,items,rate,dt,surface,rain,zoom,wind,cam){
+ if(!rate&&!systems.has(model))return {count:0,airborne:0,merges:0,impacts:0}
  const s=systems.get(model)||create(model,items,surface)
- s.credit+=dt*rate*5500
+ // Stratify by a prospective contact on the rain-facing, unoccluded cloth.
+ // A drop and its eventual bead share one identity and the same moving triangle.
+ s.credit+=dt*rate*6500
  while(s.credit>=1){
   s.credit--
   const [item,i]=s.candidates[Math.floor(rand()*s.candidates.length)]
   if(rand()>item.exposure[i]||s.pool.length>=limit)continue
-  s.pool.push({item,u:i%item.w+rand(),v:Math.floor(i/item.w)+rand(),p:V(),r:.00038+rand()*.00106,speed:0})
+  s.pool.push({item,u:i%item.w+rand(),v:Math.floor(i/item.w)+rand(),p:V(),r:.00027+rand()**1.55*.00124,
+   speed:0,air:.27+rand()*.56,fall:2.5+rand()*2.1,age:0,retention:.79+rand()*.58})
  }
+ // Keep the full simulation running. Only compact the render list once all
+ // wind has settled at macro magnification. Allow extra travel for the hood.
+ const clip=cam&&zoom>=4?new T.Matrix4().multiplyMatrices(cam.matrixWorldInverse,model.matrixWorld):null
+ const projected=V()
  const bins=new Map()
- let count=0
+ let count=0,airborne=0
+ s.beads.geometry=s.levels[zoom>80?3:zoom>22?2:zoom>3?1:0]
+ const attr=s.beads.geometry.attributes
  for(const d of s.pool){
   const {o,w,h,saturation,exposure}=d.item,x=Math.floor(d.u),y=Math.floor(d.v)
   if(x<0||x>=w-1||y<0||y>=h-1){d.r=0;continue}
-  const pos=o.geometry.attributes.position,i=y*w+x,f=d.u-x,t=d.v-y
-  if(o.geometry.attributes.slit?.getX(i)<0){d.r=0;continue}
-  a.fromBufferAttribute(pos,i);b.fromBufferAttribute(pos,i+1);c.fromBufferAttribute(pos,i+w);e.fromBufferAttribute(pos,i+w+1)
-  du.subVectors(b,a).multiplyScalar(1-t).addScaledVector(e,t).addScaledVector(c,-t)
-  dv.subVectors(c,a).multiplyScalar(1-f).addScaledVector(e,f).addScaledVector(b,-f)
-  d.p.copy(a).lerp(b,f).lerp(c.lerp(e,f),t)
-  n.crossVectors(du,dv).normalize()
-  if(n.dot(a.fromBufferAttribute(o.geometry.attributes.normal,i))<0)n.negate()
-  d.r=Math.min(.0034,d.r+dt*(rate*exposure[i]*.00082-.00014))
-  if(d.r<.00018){d.r=0;continue}
-  const X=Math.floor(d.p.x*150),Y=Math.floor(d.p.y*150),Z=Math.floor(d.p.z*150)
-  const key=X+256*Y+65536*Z
-  for(let j=-1;j<=1&&d.r;j++)for(let k=-256;k<=256&&d.r;k+=256)for(let l=-65536;l<=65536&&d.r;l+=65536){
-   const other=bins.get(key+j+k+l)
-   if(other&&d.p.distanceToSquared(other.p)<(d.r+other.r)**2){
-    other.r=Math.cbrt(other.r**3+d.r**3);d.r=0;s.merges++
-   }
+  // Match the two actual indexed triangles, including after a zip opens.
+  const pos=o.geometry.attributes.position,i=y*w+x,f=d.u-x,t=d.v-y,flip=f+t>1
+  const A=flip?i+w+1:i,B=flip?i+w:i+1,C=flip?i+1:i+w
+  const v=flip?1-f:f,z=flip?1-t:t,u=1-v-z,slit=o.geometry.attributes.slit
+  if(slit&&u*slit.getX(A)+v*slit.getX(B)+z*slit.getX(C)<0){d.r=0;continue}
+  a.fromBufferAttribute(pos,A);b.fromBufferAttribute(pos,B);c.fromBufferAttribute(pos,C)
+  du.subVectors(b,a);dv.subVectors(c,a);n.crossVectors(du,dv)
+  if(n.lengthSq()<1e-17){d.r=0;continue}
+  n.normalize()
+  if(n.dot(tangent.fromBufferAttribute(o.geometry.attributes.normal,A))<0)n.negate()
+  d.p.copy(a).addScaledVector(du,v).addScaledVector(dv,z)
+  if(d.air>0){
+   d.fall=Math.min(5.4,d.fall+dt*3.2)
+   d.air=Math.max(0,d.air-dt*d.fall)
+   if(!d.air){s.impacts++;d.age=0}
   }
-  if(!d.r)continue
-  bins.set(key,d)
-  // Solve the surface metric for gravity in the two local grid directions.
-  const A=du.lengthSq(),B=du.dot(dv),C=dv.lengthSq(),det=A*C-B*B
-  if(det<1e-16){d.r=0;continue}
-  const slope=Math.sqrt(Math.max(0,1-n.y*n.y))
-  d.speed=Math.max(0,d.speed+dt*(Math.max(0,d.r*1000*slope-1.14)*.68-5*d.speed))
-  d.u+=dt*d.speed*(B*dv.y-C*du.y)/det;d.v+=dt*d.speed*(B*du.y-A*dv.y)/det
-  saturation.array[i]=Math.min(1,saturation.array[i]+dt*.85);saturation.needsUpdate=true
-  rot.setFromUnitVectors(axis,n);scale.set(d.r,d.r,d.r*.72)
-  mat.compose(d.p.addScaledVector(n,.00018),rot,scale)
-  s.beads.geometry.attributes.onHood.setX(count,+/hood|crown|peak/i.test(o.name))
+  if(d.air>0){
+   airborne++
+   rot.setFromUnitVectors(axis,rain)
+   scale.set(d.r*.8,d.r*.8,d.r+Math.min(.006,d.fall*.0013))
+   offset.copy(d.p).addScaledVector(rain,-d.air)
+  }else{
+   d.age+=dt
+   d.r+=dt*(rate*exposure[i]*.00049-.000095)
+   if(d.r<.00013||d.r>.0048){d.r=0;continue}
+   const X=Math.floor(d.p.x*105),Y=Math.floor(d.p.y*105),Z=Math.floor(d.p.z*105)
+   const key=X+256*Y+65536*Z
+   contact:for(let j=-1;j<=1;j++)for(let k=-256;k<=256;k+=256)for(let l=-65536;l<=65536;l+=65536){
+    for(let other=bins.get(key+j+k+l);other;other=other.next){
+     if(other.p.distanceToSquared(d.p)<(d.r+other.r)**2){
+      const volume=other.r**3+d.r**3
+      other.speed=(other.speed*other.r**3+d.speed*d.r**3)/volume
+      other.r=Math.cbrt(volume);d.r=0;s.merges++;break contact
+     }
+    }
+   }
+   if(!d.r)continue
+   d.next=bins.get(key);bins.set(key,d)
+   // Local metric converts downhill acceleration and wind shear into panel coordinates.
+   if(flip){du.negate();dv.negate()}
+   const L=du.lengthSq(),M=du.dot(dv),N=dv.lengthSq(),det=L*N-M*M
+   if(det<1e-17){d.r=0;continue}
+   flow.set(0,-1,0).add(wind);flow.addScaledVector(n,-n.dot(flow))
+   const drive=d.r*1000*flow.length()-d.retention*(1-.21*saturation.array[i])
+   d.speed=Math.max(0,d.speed+dt*(Math.max(0,drive)*.62-5.3*d.speed))
+   const step=dt*d.speed/det,fu=flow.dot(du),fv=flow.dot(dv)
+   d.u+=step*(N*fu-M*fv);d.v+=step*(L*fv-M*fu)
+   for(const [j,weight] of [[A,u],[B,v],[C,z]])saturation.array[j]=Math.min(1,saturation.array[j]+(dt*1.6+(d.age===dt?.18:0))*weight)
+   saturation.needsUpdate=true
+   tangent.copy(flow.lengthSq()>.00001?flow:du).normalize()
+   cross.crossVectors(n,tangent).normalize()
+   rot.setFromRotationMatrix(basis.makeBasis(tangent,cross,n))
+   const squash=.32*Math.exp(-d.age*27)*Math.sin(d.age*75),stretch=1+Math.min(.66,d.speed*1.8)
+   const height=Math.max(.49,.95-78*d.r-squash),width=Math.sqrt(.8/(height*stretch))
+   scale.set(d.r*width*stretch,d.r*width,d.r*height)
+   offset.copy(d.p).addScaledVector(n,d.r*.12)
+  }
+  if(clip){
+   projected.copy(offset).applyMatrix4(clip)
+   const pad=d.item.hood?.15:.012
+   if(projected.x<cam.left-pad||projected.x>cam.right+pad||projected.y<cam.bottom-pad||projected.y>cam.top+pad)continue
+  }
+  mat.compose(offset,rot,scale)
+  attr.triA.setXYZW(count,a.x,a.y,a.z,u)
+  attr.triB.setXYZW(count,b.x,b.y,b.z,v)
+  attr.triC.setXYZW(count,c.x,c.y,c.z,z)
+  attr.waterInfo.setXYZW(count,d.item.hood,d.air,d.r,d.speed)
   s.beads.setMatrixAt(count++,mat)
  }
- s.pool=s.pool.filter(d=>d.r);s.beads.geometry.attributes.onHood.needsUpdate=true;s.beads.count=count;s.beads.instanceMatrix.needsUpdate=true
- return {count,merges:s.merges}
+ s.pool=s.pool.filter(d=>d.r)
+ for(const k of ['triA','triB','triC','waterInfo']){
+  attr[k].clearUpdateRanges();attr[k].addUpdateRange(0,count*4);attr[k].needsUpdate=true
+ }
+ s.beads.instanceMatrix.clearUpdateRanges();s.beads.instanceMatrix.addUpdateRange(0,count*16)
+ s.beads.count=count;s.beads.instanceMatrix.needsUpdate=true
+ s.beads.material.transmission=count&&zoom>3?.94:0
+ return {count:s.pool.length-airborne,rendered:count,airborne,impacts:s.impacts,merges:s.merges}
 }

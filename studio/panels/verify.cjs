@@ -4,8 +4,13 @@ const {chromium}=require('playwright-core')
  try{
  const p=await b.newPage({viewport:{width:1280,height:900}})
  const errors=[]
- p.on('pageerror',e=>errors.push(String(e)));p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,350))})
- await p.goto('file://'+process.cwd()+'/Beta-Field.html');await p.waitForFunction(()=>window.ready)
+ p.on('pageerror',e=>errors.push(String(e)));p.on('console',e=>{if(e.type()==='error'||/INVALID_|context lost/i.test(e.text()))errors.push(e.text().slice(0,350))})
+ await p.goto('file://'+process.cwd()+'/Beta-Field.html');await p.waitForFunction(()=>window.ready,null,{timeout:60000})
+ for(const key of ['seam','slider','label','cord','rain']){
+  await p.click('#inspect');await p.click('#view-'+key)
+  await p.waitForTimeout(1300);await p.screenshot({path:'ui-'+key+'.jpg'})
+ }
+ await p.click('#full');await p.waitForTimeout(1800);await p.click('#wind');await p.click('#dry')
  await p.click("#fit");await p.locator("#volume").fill("5");await p.locator("#cinch").fill("90");await p.waitForTimeout(250);await p.screenshot({path:"fit.jpg"});await p.locator("#volume").fill("67");await p.locator("#cinch").fill("24")
  for(const key of ['Main','L_pocket','R_pocket','L_vent','R_vent','Internal'])await p.locator('#'+key).fill('92')
  await p.waitForTimeout(350);await p.screenshot({path:'open.jpg'})

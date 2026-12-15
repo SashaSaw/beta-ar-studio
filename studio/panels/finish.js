@@ -36,17 +36,13 @@ export function shade(s,m){
  roughnessFactor=clamp(roughnessFactor+finishWeight*(.067*wrinkle+.09*grainDetail),.17,.99);
  vec2 margin=min(edges.xz,edges.yw);
  float edge=min(margin.x,margin.y);
- float runLength=margin.x<margin.y?edges.z:edges.x;
- float stitch=abs(fract(runLength/2.85)-.5);
- float aa=max(.025,.5*px);
- float line=1.-smoothstep(.14-aa,.14+aa,abs(edge-2.25));
- float thread=line*(1.-smoothstep(.29,.45,stitch))*(1.-smoothstep(.38,1.25,px));
- diffuseColor.rgb*=1.-.19*exp(-edge*.93)-.35*thread;
- diffuseColor.rgb+=thread*.07;
+ // A compressed band beneath the physical topstitch geometry.
+ float trough=exp(-pow(abs(edge-2.25)*2.45,2.))*(1.-smoothstep(.65,2.3,px));
+ diffuseColor.rgb*=1.-.19*exp(-edge*.93)-.26*trough;
  `).replace('#include <opaque_fragment>',`
  float grazing=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
  float directional=1.-abs(dot(warp,normalize(vViewPosition)));
  outgoingLight+=finishWeight*(.016+.13*grazing)*directional*directional*(.82+.18*wrinkle);
- outgoingLight+=thread*.085;
+
  #include <opaque_fragment>`)
 }

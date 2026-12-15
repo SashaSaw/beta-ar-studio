@@ -112,7 +112,7 @@ export function surface(o){
    `+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    if(opening<0.)discard;
-   roughnessFactor=mix(roughnessFactor,.36,wet);
+   roughnessFactor=mix(roughnessFactor,.415,wet);
    diffuseColor.rgb*=1.-.39*wet;
    if(!gl_FrontFacing){diffuseColor.rgb=vec3(.041,.044,.048)+.023*diffuseColor.rgb;roughnessFactor=.82;}
    `).replace('#include <opaque_fragment>',`
@@ -131,26 +131,47 @@ export function surface(o){
   }
   depth.customProgramCacheKey=()=>weave?'wovenDepth':'trimDepth'
  }
- if(o.isInstancedMesh){
+ const water=o.isInstancedMesh&&!!o.geometry.attributes.waterInfo
+ if(water){
   const previous=m.onBeforeCompile
   m.onBeforeCompile=s=>{
    previous(s)
-   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-    vec3 eye=normalize(vViewPosition);
-    float rim=pow(1.-clamp(dot(normal,eye),0.,1.),1.8);
-    float windowLight=smoothstep(.91,.995,dot(normal,normalize(vec3(-.36,.46,.85))));
-    float baseLight=smoothstep(.8,.995,dot(normal,normalize(vec3(.23,-.76,.62))));
-    outgoingLight+=vec3(.92,.97,1.)*(windowLight+.45*baseLight+.42*rim);
-    diffuseColor.a=clamp(.22+.6*rim+.68*windowLight+.33*baseLight,0.,.95);
-    #include <opaque_fragment>`)
-   s.vertexShader=s.vertexShader.replace('uniform float hoodPiece;','attribute float onHood;\n#define hoodPiece onHood\n').replace('transformed=moveFabric(position);',`
-    vec3 anchor=instanceMatrix[3].xyz;
-    vec3 delta=moveFabric(anchor)-anchor;
-    transformed=position+inverse(mat3(instanceMatrix))*delta;
+   s.vertexShader='varying vec3 beadData;\n'+s.vertexShader.replace('uniform float hoodPiece;',`
+    attribute vec4 triA,triB,triC,waterInfo;
+    #define hoodPiece waterInfo.x
+   `).replace('transformed=moveFabric(position);',`
+    // Evaluate each corner with exactly the shell vertex function, then
+    // interpolate. Sampling wind just at the centre drifts on folded cloth.
+    vec3 pa=moveFabric(triA.xyz),pb=moveFabric(triB.xyz),pc=moveFabric(triC.xyz);
+    vec3 shift=(pa-triA.xyz)*triA.w+(pb-triB.xyz)*triB.w+(pc-triC.xyz)*triC.w;
+    vec3 localPoint=mat3(instanceMatrix)*position;
+    vec3 up0=normalize(cross(triB.xyz-triA.xyz,triC.xyz-triA.xyz));
+    vec3 up1=normalize(cross(pb-pa,pc-pa));
+    vec3 axisR=cross(up0,up1);
+    if(waterInfo.y<.000001){
+     shift+=cross(axisR,localPoint)+cross(axisR,cross(axisR,localPoint))/max(.001,1.+dot(up0,up1));
+    }
+    beadData=waterInfo.yzw;
+    transformed=position+inverse(mat3(instanceMatrix))*shift;
    `).replace('if(amount>.0001||hoodPiece>.5||abs(position.x)>.19)','if(false)')
+   s.fragmentShader='varying vec3 beadData;\n'+s.fragmentShader.replace('#include <transmission_fragment>',
+     T.ShaderChunk.transmission_fragment.replace('material.thickness = thickness;', 'material.thickness = beadData.y * 1.32;'))
+    .replace('#include <opaque_fragment>',`
+    float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);
+    float windowLight=smoothstep(.953,.999,dot(normal,normalize(vec3(-.36,.46,.85))));
+    float baseLight=smoothstep(.86,.995,dot(normal,normalize(vec3(.23,-.76,.62))));
+    #ifdef USE_TRANSMISSION
+     outgoingLight+=vec3(.91,.96,1.)*(.36*windowLight+.14*baseLight+.09*rim);
+     diffuseColor.a=.95;
+    #else
+     outgoingLight=.075*outgoingLight+vec3(.9,.96,1.)*(.79*windowLight+.3*baseLight+.34*rim);
+     diffuseColor.a=clamp(.19+.46*rim+.61*windowLight+.21*baseLight,0.,.89);
+    #endif
+    if(beadData.x>0.)diffuseColor.a*=.54;
+    #include <opaque_fragment>`)
   }
  }
- m.customProgramCacheKey=()=>o.isInstancedMesh?'water':weave?'wovenWeather':'trimWeather'
+ m.customProgramCacheKey=()=>water?'water':weave?'wovenWeather':'trimWeather'
 }
 // Orthographic rain shadow from the direction of travel. Store coverage in garment coordinates.
 function exposure(dir){
@@ -186,23 +207,48 @@ function exposure(dir){
  }
  }
 }
-let drops,seeds
+// The contact solver samples the rain that reaches fabric. These additional
+// trajectories miss the jacket, passing around it in the same local frame.
+let shower
+const matrix=new T.Matrix4(),orient=new T.Quaternion(),vertical=V(0,1,0)
+const seeds=Array.from({length:1650},(_,i)=>{
+ const random=k=>T.MathUtils.euclideanModulo(Math.sin(i*17.322+k*154.21)*47981.513,1)
+ return [random(1),random(2),random(3),random(4)]
+})
 export function addRain(scene){
- seeds=new Float32Array(1450*3)
- for(let i=0;i<seeds.length;i++)seeds[i]=((Math.sin(i*18.136)*41741.85)%1+1)%1
- let geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.BufferAttribute(new Float32Array(seeds.length*2),3))
- drops=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x87a6bc,opacity:.52,transparent:true,depthWrite:false}))
- drops.frustumCulled=false;scene.add(drops)
+ shower=new T.InstancedMesh(new T.SphereGeometry(1,7,5),
+  new T.MeshStandardMaterial({color:0x9ab6cc,roughness:.1,transparent:true,depthWrite:false,opacity:.27}),seeds.length)
+ shower.frustumCulled=false;shower.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ scene.add(shower)
 }
-export function stepWeather(dt,model,scale){
+function passBy(model,dir,scale){
+ shower.visible=scale>.03&&weather.rain>0
+ if(!shower.visible)return
+ shower.quaternion.copy(model.quaternion);shower.material.opacity=.32*scale
+ const u=V().crossVectors(dir,V(0,0,1)).normalize(),v=V().crossVectors(u,dir).normalize()
+ orient.setFromUnitVectors(vertical,dir)
+ const p=V(),size=V()
+ let j=0
+ for(let i=0;i<seeds.length*weather.rain;i++){
+  const [a,b,c,d]=seeds[i],x=(a-.5)*1.92,y=(b-.5)*1.75
+  if(x*x+y*y<.222)continue
+  const speed=2.1+2.2*d,r=.00048+.00074*d
+  const z=((c+time*speed/1.84)%1-.5)*1.84
+  p.copy(dir).multiplyScalar(z).addScaledVector(u,x).addScaledVector(v,y)
+  if(p.y<-.47)continue
+  size.set(r,.002*speed,r)
+  shower.setMatrixAt(j++,matrix.compose(p,orient,size))
+ }
+ shower.count=j;shower.instanceMatrix.needsUpdate=true
+}
+export function stepWeather(dt,model,scale,zoom=1,cam){
  uniforms.hoodFit.value.set(fit.volume,fit.cinch)
  dt=Math.min(dt,.075)
  const dir=direction(weather.from),rain=direction(weather.azimuth,weather.tilt)
  acc+=dt
  while(acc>=1/90){integrate(1/90,dir);acc-=1/90}
  field.needsUpdate=true;uniforms.amount.value=scale;uniforms.timeSec.value=time
- let key=model.uuid+weather.azimuth+'-'+weather.tilt
+ let key=[model.uuid,weather.azimuth,weather.tilt,Math.round(fit.Main*15)].join('-')
  if(key!==prev){
   items=wetItems.filter(item=>item.o.parent===model)
   exposure(rain);prev=key
@@ -215,19 +261,7 @@ export function stepWeather(dt,model,scale){
    saturation.needsUpdate=true
   }
  }
- window.waterStats=runoff(model,items,weather.rain,dt,surface)
- drops.visible=weather.rain>.001&&scale>.15
- if(drops.visible){
-  drops.quaternion.copy(model.quaternion)
-  const a=drops.geometry.attributes.position
-  const count=Math.floor(seeds.length/3*weather.rain)
-  for(let j=0;j<count;j++)for(let k=0;k<3;k++){
-   let v=k===0?rain.x:k===1?rain.y:rain.z
-   let q=seeds[3*j+k]+time*v*(1.07+seeds[3*j]*.43)
-   let x=(q-Math.floor(q)-.5)*1.62
-   a.array[6*j+k]=x;a.array[6*j+3+k]=x+v*(.015+.016*seeds[3*j+2])
-  }
-  a.needsUpdate=true;drops.geometry.setDrawRange(0,2*count)
- }
+ passBy(model,rain,scale)
+ window.waterStats=runoff(model,items,weather.rain,dt,surface,rain,zoom,dir.multiplyScalar(.12*weather.wind**2),cam)
 }
 export function dry(){for(const {o} of wetItems)resetWater(o.parent);for(const {saturation} of wetItems){saturation.array.fill(0);saturation.needsUpdate=true}}
