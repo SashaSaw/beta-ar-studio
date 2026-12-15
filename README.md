@@ -8,6 +8,20 @@ A series of independent studies of the Arc’teryx Beta AR jacket, starting with
 
 [Open the live jacket](https://sashasaw.github.io/beta-ar-studio/) · [Compare the zip attachment with Glide](https://sashasaw.github.io/beta-ar-studio/compare.html) · [Earlier Blender snapshot and pattern](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.14.0). Choose **Details → Zip seam** for a side view. Drag a zipper pull or cord lock directly. Choose **Details → Underarm** or **Inside zip** for hidden hardware. Select **Enable sound** and **Weather → Storm** for stereo rain.
 
+## What we learned
+
+[Read the field guide](docs/lessons.md) for a lesson from each of the 17 iterations, a map of the source code and practical ways to inspect seams, simulate rain and [recreate the chest close-up](docs/lessons.md#photograph-the-chest-mark).
+
+**Technology stack** · Python and Blender build the shell. Three.js, WebGL 2 and GLSL render it in the browser. JavaScript drives interaction and weather, Web Audio synthesizes the sound, and FFmpeg assembles the film. Node.js and esbuild package the offline viewer.
+
+**Project usage** · 128,469,590 tokens across 1,055 calls. The [per-iteration breakdown](docs/lessons.md#usage-and-cost) explains the estimated API equivalent of $73.57 USD (about £57.30).
+
+### Use the Codex skill
+
+Open this repository in Codex and invoke [`$beta-ar-studio`](.agents/skills/beta-ar-studio/SKILL.md) with the part you want to inspect or change. For example,
+
+> $beta-ar-studio Compare the main zip at half travel from the front and side. Explain how the tape follows the yoke and show me how to test the join.
+
 ## Iterations
 
 | Release | Source | What changed |
