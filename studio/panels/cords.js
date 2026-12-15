@@ -90,8 +90,10 @@ function barrel(){
  ['core',new T.CylinderGeometry(1.54,1.49,11.14,24).translate(0,.15,0)]]
 }
 function eyelet(){
- return [['rubber',turned([[1.6,-.62],[4.9,-.62],[4.9,.08],[4.36,.48],[2.51,.78],[1.67,.78],[1.6,-.62]])],
-  ['edge',merge([torus(1.86,.32,.84),torus(3.8,.16,.53)])]]
+ // Flanged ferrule with a 3.7 mm bore, rolled lip and reverse washer.
+ return [['rubber',turned([[1.85,-1.37],[4.45,-1.37],[4.9,-1.06],[4.9,.08],[4.36,.48],[2.51,.78],[1.85,.78],[1.85,-1.37]])],
+  ['edge',merge([torus(2.15,.32,.84),torus(3.8,.16,.53),torus(2.09,.24,-1.31)])],
+  ['liner',new T.CylinderGeometry(2.23,2.23,.31,32).translate(0,-1.42,0)]]
 }
 function centre(attr,row){
  const p=V()
@@ -102,7 +104,7 @@ function basis(y,z){
  const x=V().crossVectors(y,z).normalize()
  return new T.Matrix4().makeBasis(x,y,V().crossVectors(x,y).normalize())
 }
-const tones={grip:[0x24262a,.52],tread:[0x48494b,.64],core:[0x101115,.8],
+const tones={liner:[0x0b0b0c,.93],grip:[0x24262a,.52],tread:[0x48494b,.64],core:[0x101115,.8],
  strand0:[0x353535,.71],strand1:[0x1f2020,.63],lock:[0x242426,.48],edge:[0x5b5a57,.37],
  rubber:[0x171717,.71],button:[0x3f403e,.57]}
 let shapes
@@ -145,6 +147,66 @@ function finish(o,shape,braid){
    `)
  }
 }
+// Cut the opening inside the flange in both visible and shadow passes.
+// Position is in the posed yoke before the shared wind displacement.
+function bore(host,anchor){
+ const depth=host.customDepthMaterial
+ if(!depth)return
+ const m=host.material,shade=m.onBeforeCompile,shadow=depth.onBeforeCompile
+ const hole=s=>{
+  s.uniforms.eyeCentre={value:anchor}
+  s.fragmentShader='varying vec3 eyeOffset;\n'+s.fragmentShader.replace('void main() {',
+    'void main() { if(dot(eyeOffset,eyeOffset)<4.84e-6)discard;')
+ }
+ m.onBeforeCompile=s=>{
+  shade(s)
+  s.vertexShader='varying vec3 eyeOffset; uniform vec3 eyeCentre;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n eyeOffset=position-eyeCentre;')
+  hole(s)
+ }
+ depth.onBeforeCompile=s=>{shadow(s);hole(s)}
+ for(const mat of [m,depth]){
+  const key=mat.customProgramCacheKey()
+  mat.customProgramCacheKey=()=>key+'-eyelet'
+  mat.needsUpdate=true
+ }
+}
+// Slide a fixed-length braided stock through the bore. Each cross section
+// is located by its distance back from the moving lock, not a normalised
+// spline coordinate, so the yarn pitch stays constant during pull.
+const stock=98
+function route(normal,delta,axis,tension){
+ const throat=normal.clone().multiplyScalar(1.55)
+ const span=new T.CubicBezierCurve3(throat,throat.clone().addScaledVector(normal,8+6*tension),
+  delta.clone().addScaledVector(axis,-12-10*tension),delta)
+ const length=span.getLength()+1.55
+ // Short arc-length table shared by the core and all sixteen filaments.
+ const frames=new Float32Array(12*(stock*5+2))
+ const x=V().crossVectors(normal,axis).normalize(),y=V(),z=V(),centre=V()
+ for(let k=0;k<frames.length;k+=12){
+  const s=k/60+length-stock
+  if(s<=1.55){
+   y.copy(normal);centre.copy(normal).multiplyScalar(Math.max(-1.45,s))
+  }else{
+   const t=Math.min(1,(s-1.55)/(length-1.55))
+   span.getPointAt(t,centre);span.getTangentAt(t,y)
+  }
+  z.crossVectors(x,y).normalize()
+  x.toArray(frames,k);y.toArray(frames,k+3);z.toArray(frames,k+6);centre.toArray(frames,k+9)
+ }
+ return (p,n)=>{
+  for(let i=0;i<p.count;i++){
+   const d=Math.max(0,Math.min(stock,p.getY(i)))*5,j=Math.floor(d)*12,t=d%1
+   const a=p.getX(i),b=p.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i)
+   for(let c=0;c<3;c++){
+    const k=j+c,h=3*i+c
+    const X=frames[k]*(1-t)+frames[k+12]*t,Y=frames[k+3]*(1-t)+frames[k+15]*t,Z=frames[k+6]*(1-t)+frames[k+18]*t
+    p.array[h]=frames[k+9]*(1-t)+frames[k+21]*t+X*a+Z*b
+    n.array[h]=X*nx+Y*ny+Z*nz
+   }
+  }
+ }
+}
 function build(model,rig,surface){
  if(!shapes)shapes={pull:pull(),barrel:barrel(),eyelet:eyelet()}
  const tasks=[]
@@ -160,8 +222,8 @@ function build(model,rig,surface){
   })
   const previous=new T.Matrix4()
   let braided=false
-  return (matrix,zoom,feed)=>{
-   if(previous.equals(matrix)&&braided===(zoom>5))return
+  return (matrix,zoom,bend)=>{
+   if(!bend&&previous.equals(matrix)&&braided===(zoom>5))return
    previous.copy(matrix);braided=zoom>5
    const rotation=new T.Matrix3().getNormalMatrix(matrix)
    for(const {o,geo,detail} of list){
@@ -169,13 +231,10 @@ function build(model,rig,surface){
     if(!o.visible)continue
     const {position:p,normal:n}=o.geometry.attributes
     p.copyArray(geo.attributes.position.array)
-    // Feed the braid through the eyelet without stretching its pitch. The
-    // unused part terminates inside the opaque centre of the barrel.
-    if(feed!==undefined){
-     for(let i=0;i<p.count;i++)if(p.getY(i)>feed)p.setXYZ(i,0,feed,0)
-    }
+    n.copyArray(geo.attributes.normal.array)
+    if(bend)bend(p,n)
     p.applyMatrix4(matrix);p.needsUpdate=true
-    n.copyArray(geo.attributes.normal.array);n.applyNormalMatrix(rotation);n.needsUpdate=true
+    n.applyNormalMatrix(rotation);n.needsUpdate=true
     o.geometry.boundingSphere=null
    }
   }
@@ -202,22 +261,24 @@ function build(model,rig,surface){
   }
   const snap=assembly(lock,shapes.barrel),eye=assembly(rope,shapes.eyelet)
   if(!shapes.tail){
-   const points=[V(),V(0,34,0),V(0,36+travelMM,0)]
-   shapes.tail=[['core',tube(points,1.06,72,14)],...braid(points,1.38,9.8).map((g,i)=>['strand'+i,g,true])]
+   const points=[V(),V(0,stock/2,0),V(0,stock,0)]
+   shapes.tail=[['core',tube(points,1.06,196,14)],...braid(points,1.38,9.8).map((g,i)=>['strand'+i,g,true])]
   }
-  const join=assembly(rope,shapes.tail)
+  const join=assembly(rope,shapes.tail),anchor=V()
+  bore(host,anchor)
   let revision,previous,braided
   tasks.push(zoom=>{
    if(revision===rig.revision&&previous===fit.cinch&&braided===(zoom>5))return
    revision=rig.revision;previous=fit.cinch;braided=zoom>5
-   const i=3*49+15,anchor=V().fromBufferAttribute(yoke.position,i),normal=V().fromBufferAttribute(yoke.normal,i).normalize()
-   const delta=V(side==='L'?-10:10,-29-travelMM*fit.cinch,18)
+   const i=3*49+15,normal=V().fromBufferAttribute(yoke.normal,i).normalize()
+   anchor.fromBufferAttribute(yoke.position,i)
+   const sign=side==='L'?-1:1
+   const delta=V(sign*(7+6*fit.cinch),-29-travelMM*fit.cinch,21+3*fit.cinch)
    const end=anchor.clone().addScaledVector(delta,.001)
-   const length=delta.length(),axis=delta.normalize()
-   const orientation=basis(axis,normal).scale(V(.001,.001,.001))
-   eye(basis(normal,V(0,1,0)).scale(V(.001,.001,.001)).setPosition(anchor),zoom)
-   join(orientation.setPosition(anchor),zoom,length)
-   snap(orientation.setPosition(end),zoom)
+   const axis=V(sign*.18,-1,.08).normalize(),scale=V(.001,.001,.001)
+   eye(basis(normal,V(0,1,0)).scale(scale).setPosition(anchor),zoom)
+   join(new T.Matrix4().makeScale(.001,.001,.001).setPosition(anchor),zoom,route(normal,delta,axis,fit.cinch))
+   snap(basis(axis,normal).scale(scale).setPosition(end),zoom)
   })
  }
  return tasks

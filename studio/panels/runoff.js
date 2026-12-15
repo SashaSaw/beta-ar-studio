@@ -3,16 +3,12 @@ const systems=new WeakMap(),limit=3200,V=()=>new T.Vector3()
 let seed=413
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function create(model,items,surface){
- const levels=[[9,6],[13,9],[24,16],[44,28]].map(([w,h])=>{
-  const g=new T.SphereGeometry(1,w,h)
-  for(const k of ['triA','triB','triC','waterInfo'])
-   g.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(limit*4),4).setUsage(T.DynamicDrawUsage))
-  return g
- })
- const beads=new T.InstancedMesh(levels[0],new T.MeshPhysicalMaterial({
-   color:0xe9f4fa,roughness:.072,ior:1.333,metalness:0,transparent:true,depthWrite:false,
-   transmission:0,thickness:.001,attenuationColor:0xd2e5ee,attenuationDistance:.04
- }),limit)
+ // Instance matrices define full 3D ellipsoids. Four vertices delimit
+ // each ray query in screen space regardless of magnification.
+ const geometry=new T.PlaneGeometry(2,2)
+ for(const k of ['triA','triB','triC','waterInfo'])
+  geometry.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(limit*4),4).setUsage(T.DynamicDrawUsage))
+ const beads=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({transparent:true,depthWrite:false}),limit)
  beads.frustumCulled=false;beads.userData.offset=V();beads.name='Beads';beads.raycast=()=>{}
  beads.instanceMatrix.setUsage(T.DynamicDrawUsage)
  surface(beads)
@@ -24,12 +20,12 @@ function create(model,items,surface){
   item.hood=+/hood|crown|peak/i.test(item.o.name)
   for(let i=0;i<item.exposure.length;i++)if(i%w<w-1&&i+w<item.exposure.length)candidates.push([item,i])
  }
- const sys={beads,levels,candidates,pool:[],credit:0,merges:0,impacts:0,shed:0,bins:new Map()}
+ const sys={beads,candidates,pool:[],credit:0,merges:0,impacts:0,shed:0,bins:new Map()}
  systems.set(model,sys);return sys
 }
 export function resetWater(model){
  const s=systems.get(model);if(s){
-  s.pool=[];s.beads.count=0;s.credit=0;s.impacts=s.merges=s.shed=0;s.beads.material.transmission=0
+  s.pool=[];s.beads.count=0;s.credit=0;s.impacts=s.merges=s.shed=0
  }
 }
 const a=V(),b=V(),c=V(),du=V(),dv=V(),n=V(),mat=new T.Matrix4(),rot=new T.Quaternion(),scale=V(),axis=V().set(0,0,1)
@@ -53,7 +49,6 @@ export function runoff(model,items,rate,dt,surface,rain,zoom,wind,cam){
  const projected=V(),towardEye=axis.clone().applyQuaternion(model.quaternion.clone().invert())
  const bins=s.bins;bins.clear()
  let count=0,airborne=0,hoodMax=0
- s.beads.geometry=s.levels[zoom>80?3:zoom>22?2:zoom>3?1:0]
  const attr=s.beads.geometry.attributes
  for(const d of s.pool){
   const {o,w,h,saturation,exposure}=d.item,x=Math.floor(d.u),y=Math.floor(d.v)

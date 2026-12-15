@@ -88,3 +88,17 @@ for(const q of [0,.15,.5,.82,1,.48,0]){
  if(q===0)assert(Math.abs(top('R')-top('L'))<1e-6,'Main zipper did not close')
 }
 console.log({tapeMM:tape*1000,stopMM:stop*1000,openingMM:ventOpening*1000,sliderMM:slider*1000,joins,maxGapMM:max*1000,neckHeightMM:neck*1000,hoodStartsMM:hoodLimit*1000})
+if(process.env.CHECK_LAYERS){
+ const poses=[]
+ for(const alternate of [false,true])for(const q of [0,.125,.25,.375,.5,.625,.75,.875,1,.55,0]){
+  Object.assign(fit,{L_lift:q,R_lift:alternate?1-q:q,Main:q,L_pocket:q,R_pocket:1-q,L_vent:q,R_vent:1-q,Internal:q})
+  hardware(model,1/30,.75,270,1)
+  const pose={}
+  for(const o of model.children){
+   if(!o.geometry?.attributes.uv1||!['face','yoke'].includes(o.material.name))continue
+   pose[o.name]=[Array.from(o.geometry.attributes.position.array),poses.length?null:Array.from(o.geometry.index.array)]
+  }
+  poses.push(pose)
+ }
+ fs.mkdirSync('atelier',{recursive:true});fs.writeFileSync('atelier/layers.json',JSON.stringify(poses))
+}

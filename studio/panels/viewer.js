@@ -1,3 +1,4 @@
+import {audioControls} from './ambience'
 import {armFrame} from './arms'
 import {waterPass} from './waterPass'
 import {shapeSleeve} from './silhouette'
@@ -198,14 +199,16 @@ $('#auto').onclick=()=>{if(anim!==null)stop();else{stop();partsMode(false);anim=
 $('#lens').onclick=()=>{ap=(ap+1)%3;$('#lens').textContent=['ƒ / 2.8','ƒ / 8','All sharp'][ap];dirty=true}
 const drawer=$('#drawer')
 $('#wind').onclick=()=>{drawer.hidden=!drawer.hidden;$('#wind').classList.toggle('sel',!drawer.hidden)}
+const sound=audioControls(weather)
 function sync(){
+ sound()
  for(let k of ['wind','rain','from','azimuth','tilt']){
  const el=$('#s'+k),ang=el.max!=='100'
  el.value=ang?weather[k]:Math.round(weather[k]*100)
  $('#o'+k).textContent=el.value+(ang?'°':'%')
  }
 }
-for(const el of document.querySelectorAll('#drawer input[type=range]'))el.oninput=()=>{
+for(const el of document.querySelectorAll('#drawer input[id^=s]'))el.oninput=()=>{
  weather[el.id.slice(1)]=Number(el.value)/(el.max==='100'?100:1);sync()
 }
 $('#storm').onclick=()=>{Object.assign(weather,{wind:.89,rain:.86,from:270,azimuth:320,tilt:51});sync()}
@@ -244,7 +247,7 @@ canvas.onwheel=e=>{
 }
 canvas.onpointerdown=e=>{stop()
  const hit=intersect(point(e.clientX,e.clientY),true)
- drag={x:e.clientX,y:e.clientY,hit:hit?.point,dist:0,cord:/^[LR]_lock_/.test(hit?.object.name),start:e.clientY,tension:fit.cinch};canvas.setPointerCapture(e.pointerId)}
+ drag={x:e.clientX,y:e.clientY,hit:hit?.point,dist:0,cord:/^[LR]_(lock_|elastic_)/.test(hit?.object.name),start:e.clientY,tension:fit.cinch};canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{
  if(!drag)return
  const x=e.clientX-drag.x,y=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.dist+=Math.hypot(x,y)

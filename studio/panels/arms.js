@@ -8,37 +8,41 @@ for(const [id,label] of [['L_lift','Left sleeve lift'],['R_lift','Right sleeve l
 
 const {smoothstep}=T.MathUtils
 const maxLift=72*Math.PI/180
-const ax=.194,ay=.093
+const ax=.206,ay=.124, travel=.059
 const lift=s=>s<0?fit.L_lift:fit.R_lift
 
-// Rotate the shoulder progressively across the raglan, carrying the side seam
-// with it. Below the junction the two branches have separate falloffs. The
-// wrist and forearm follow a rigid transform, preserving cuff circumference.
+// The elbow, forearm and cuff share a single rigid transform. Above the
+// upper arm, continue its displacement and first derivative to the fixed
+// neckline with a Hermite patch. Both garment branches share the same
+// coordinate map until they split at the underarm seam.
 export function changedArms(model,rig){
  return rig.leftLift!==fit.L_lift||rig.rightLift!==fit.R_lift
 }
 export function poseArms(model,rig,movingOnly=false){
  rig.leftLift=fit.L_lift;rig.rightLift=fit.R_lift
  if(!(fit.L_lift||fit.R_lift))return
+ const lifts=[fit.L_lift,fit.R_lift].map(f=>({
+  f,co:Math.cos(maxLift*f)-1,si:Math.sin(maxLift*f)
+ }))
  for(const {o,p,move} of rig.parts){
   if(movingOnly&&!move)continue
   if(/^[LR]_vent_/.test(o.name))continue
   const sleeve=/^[LR]_(outer|rear)_/.test(o.name)
   for(let i=0;i<p.count;i++){
    const sx=p.getX(i),y=p.getY(i),x=Math.abs(sx)
-   if(x<=.105||y>=.202||(!sleeve&&y<=-.16))continue
-   const s=sx<0?-1:1,f=lift(s)
+   if(x<=.095||y>=.207||(!sleeve&&y<=-.14))continue
+   const s=sx<0?-1:1,{f,co,si}=lifts[sx<0?0:1]
    if(!f)continue
-   const distal=smoothstep(-y,.011,.16)
-   const shoulder=smoothstep(x,.134,.249)*(1-.78*smoothstep(y,.027,.162))
-   const weight=(shoulder*(1-distal)+(sleeve?distal:0))*(1-smoothstep(y,.169,.202))
-   const angle=maxLift*f*weight,co=Math.cos(angle),si=Math.sin(angle)
-   const pull=sleeve?distal:0
-   const rise=.012*f*f*smoothstep(x,.118,.17)*(1-smoothstep(x,.18,.225))*smoothstep(y,.06,.15)*(1-smoothstep(y,.171,.202))
-   const reach=ax+(x-ax)*co-(y-ay)*si-.03*pull*f*f
-   const support=.052*f*f*smoothstep(reach,.14,.235)*(1-smoothstep(reach,.235,.34))
-   p.setXY(i,s*reach,
-     ay+(x-ax)*si+(y-ay)*co+rise+support-.005*pull*f*f)
+   const t=smoothstep(x,.105,.25)
+   const u=smoothstep(-y,.012,sleeve?.078:.085)
+   const weight=t+u*((sleeve?1:0)-t)
+   if(!weight)continue
+   const h=Math.max(0,(y-.015)/.192)
+   const tail=(1-h)*(1-h),start=tail*(1+2*h)
+   const dx=(x-ax)*start,dy=y<.015?y-ay:(.015-ay)*start+(y-.015)*tail
+   // The cap arch fades with zero slope at both ends of the raglan.
+   p.setXY(i,s*(x+weight*(dx*co-dy*si-travel*f*f*start)),
+     y+weight*(dx*si+dy*co+.017*f*f*16*h*h*tail))
   }
   p.needsUpdate=true
   o.geometry.boundingSphere=null
@@ -49,7 +53,7 @@ export function poseArms(model,rig,movingOnly=false){
 export function wrist(side){
  const f=lift(side),a=side*maxLift*f
  const x=side*ax,y=ay
- return new T.Matrix4().makeTranslation(x-side*.03*f*f,y-.005*f*f,0)
+ return new T.Matrix4().makeTranslation(x-side*travel*f*f,y,0)
   .multiply(new T.Matrix4().makeRotationZ(a)).multiply(new T.Matrix4().makeTranslation(-x,-y,0))
 }
 

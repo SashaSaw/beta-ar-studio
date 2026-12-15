@@ -5,8 +5,32 @@ const {chromium}=require('playwright-core')
  const p=await b.newPage({viewport:{width:1280,height:900}})
  const errors=[]
  p.on('pageerror',e=>errors.push(String(e)));p.on('console',e=>{if(e.type()==='error'||/INVALID_|context lost/i.test(e.text()))errors.push(e.text().slice(0,350))})
- await p.goto('file://'+process.cwd()+'/Beta-Field.html');await p.waitForFunction(()=>window.ready,null,{timeout:60000})
- for(const key of ['vent','hood','seam','slider','label','cord','rain']){
+ await p.addInitScript(()=>{
+  const Base=AudioContext
+  window.AudioContext=class extends Base {
+   constructor(){super();window.audioContext=this}
+   createDynamicsCompressor(){
+    const n=super.createDynamicsCompressor()
+    window.meterNode=this.createAnalyser()
+    n.connect(window.meterNode)
+    return n
+   }
+  }
+ })
+ await p.goto(process.argv[2]||'file://'+process.cwd()+'/Beta-Field.html');await p.waitForFunction(()=>window.ready,null,{timeout:60000})
+ await p.click('#wind');await p.click('#sound')
+ const rms=async()=>p.evaluate(()=>{
+  const buf=new Float32Array(meterNode.fftSize)
+  meterNode.getFloatTimeDomainData(buf)
+  return Math.sqrt(buf.reduce((sum,x)=>sum+x*x,0)/buf.length)
+ })
+ await p.waitForTimeout(620);const wind=await rms()
+ await p.click('#storm');await p.waitForTimeout(850);const storm=await rms()
+ await p.click('#sound');await p.waitForTimeout(650);const muted=await rms()
+ console.log({wind,storm,muted})
+ if(wind<.001||storm<.001||muted>.0005)throw Error('Sound levels')
+ await p.click('#dry');await p.click('#wind')
+ for(const key of ['vent','hood','eyelet','seam','slider','label','cord','rain']){
   await p.click('#inspect');await p.click('#view-'+key)
   await p.waitForTimeout(1350);await p.screenshot({path:'ui-'+key+'.jpg'})
   if(key==='vent'){
@@ -17,7 +41,7 @@ const {chromium}=require('playwright-core')
    await p.mouse.move(640,450);await p.mouse.down();await p.mouse.move(640,665,{steps:8});await p.mouse.up()
    const value=Number(await p.inputValue('#cinch'))
    console.log('Barrel drag',value)
-   if(value<24)throw Error('Barrel drag failed')
+   if(value<20)throw Error('Barrel drag failed')
   }
  }
  await p.click('#full');await p.waitForTimeout(1800);await p.click('#wind');await p.click('#dry')

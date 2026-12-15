@@ -7,8 +7,8 @@ const {chromium}=require('playwright-core'),fs=require('fs'),path=require('path'
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
  p.on('console',e=>{if(e.type()==='error'){console.error(e.text().slice(-450));errors.push(e.text())}})
  await p.goto('file://'+path.resolve(file)+'#film');await p.waitForFunction(()=>window.ready,null,{timeout:60000})
- const prior=file.includes('Detail')
- for(const key of ['front','side','windL','windR','wet','panels','thread','under',...(prior?[]:['hood','vent','raised','draw','cord','open'])]){
+ const prior=file.includes('Alpine')
+ for(const key of ['front','side','windL','windR','wet','panels','thread','under','arms','shower',...(prior?[]:['hood','vent','raised','draw','cord','open'])]){
  const jpg=await p.evaluate(key=>{
  const {fit,weather,setPose,render,draw}=testRig
  if(key==='panels')return capture(14)
@@ -19,6 +19,8 @@ const {chromium}=require('playwright-core'),fs=require('fs'),path=require('path'
  if(key==='cord')return detail('cord')
  if(key==='open')Object.assign(fit,{L_lift:.75,Main:.88,L_pocket:.84,R_pocket:.75,L_vent:.89})
  if(key==='front'||key==='side')return inspectShot(0,key==='front'?0:1.57,0)
+ if(key==='arms'){Object.assign(fit,{L_lift:1,R_lift:1});setPose({x:0,y:0,z:1,a:0,b:0});return render()}
+ if(key==='shower'){Object.assign(fit,{L_lift:0,R_lift:0});Object.assign(weather,{wind:.32,rain:1,tilt:56,azimuth:305});setPose({x:.05,y:.125,z:3,a:-.2,b:.1});for(let n=0;n<55;n++)draw();return render()}
  if(key==='under'){Object.assign(fit,{R_vent:0});setPose({x:.193,y:-.07,a:0,b:0,z:10});return render()}
  Object.assign(weather,{wind:key.startsWith('wind')?.85:0,from:key==='windL'?90:270,rain:key==='wet'?.88:0,tilt:35,azimuth:45})
  setPose({x:0,y:0,a:0,b:0,z:1})

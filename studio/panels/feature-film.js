@@ -12,12 +12,12 @@ export function feature(t,fit,weather,inspect){
  if(t<2.8)return {x:0,y:.018,a:-.46+.49*ease(t/2.8),b:.06,z:1.04}
  if(t<5.98)return orbit('vent',(t-2.8)/3.18,4.6,7.4,.28)
  if(t<7)return orbit('hood',t-6,2.9,3.6,.51)
- if(t<8.65)return orbit('cord',(t-7)/1.65,18,29,.19)
+ if(t<8.65)return orbit('eyelet',(t-7)/1.65,33,68,.34)
  if(t<10.5)return orbit('hood',(t-8.65)/1.85,4.3,3.1,.63)
  if(t<12.4)return orbit('slider',(t-10.5)/1.9,22,42,.35)
  if(t<13.5)return orbit('label',(t-13.35)/1.1,10,12,.12)
  if(t<15.8)return orbit('seam',(t-13.5)/2.3,58,480,.21)
- if(t<18.35)return orbit('rain',(t-15.8)/2.55,15,54,.27)
+ if(t<18.35)return orbit('rain',(t-15.8)/2.55,4,38,.27)
  const u=ease((t-18.35)/1.65)
  weather.wind=.74
  return {x:0,y:.058*(1-u),a:.46-.6*u,b:.04,z:1.45-.42*u}

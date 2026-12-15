@@ -1,3 +1,4 @@
+import {settleJoin} from './silhouette'
 import {createVents,openVents,fitVents} from './vents'
 import {changedArms,poseArms} from './arms'
 import {openFront,seamGroups,joinNormals} from './seam'
@@ -7,6 +8,7 @@ const V=()=>new T.Vector3(),names=['Main','L_pocket','R_pocket','L_vent','R_vent
 for(const key of names){fit[key]=0;control(key,key.replace('_',' ')+' open')}
 const rigs=new WeakMap()
 function build(model){
+ settleJoin(model)
  const tracks=names.map(name=>{
   const p=model.getObjectByName(name+'_tape').geometry.attributes.position,path=[]
   for(let i=3;i<p.count;i+=7){
@@ -119,7 +121,7 @@ export function hardware(model,dt,wind,from,time){
  const centre=tracks[0].p.y,pt=V(),amount=fit.Main**.3
  for(const {o,p,rest,side,k,main,move,meta,slit} of parts){
   if(k===3||k===4||(!changed&&!move))continue
-  const r=tracks[k],name=o.name,strip=/_(channel|tape)$/.test(name)
+  const r=tracks[k],name=o.name,sleeve=/^[LR]_(outer|rear)_/.test(name),strip=/_(channel|tape)$/.test(name)
   for(let i=0;i<p.count;i++){
    pt.fromBufferAttribute(rest,i)
    let sign=side
@@ -134,7 +136,7 @@ export function hardware(model,dt,wind,from,time){
      fitLip(pt,r.path[j],gap,name.endsWith('_channel')?.00197:.00114)
     }
    }else if(main)sign=/teeth|edge/.test(name)?(name.endsWith('_1')?1:-1):1
-   if(!(main&&move))openFront(pt,sign,centre,amount)
+   if(!(main&&move))openFront(pt,sign,centre,sleeve?amount*T.MathUtils.smoothstep(pt.y,-.078,-.012):amount)
    pt.toArray(p.array,i*3)
   }
   // A narrow overlap under the seal protects against sub-pixel pinholes.

@@ -1,4 +1,4 @@
-import {backdrop,pixelScale} from './waterPass'
+import {backdrop,pixelScale,beadOptics} from './waterPass'
 import {runoff,resetWater} from './runoff'
 import {finish,shade} from './finish'
 import {fit,hoodGLSL} from './fit'
@@ -71,6 +71,15 @@ function integrate(h,dir){
  for(const {id} of nodes)for(let j=0;j<3;j++)dp[id+j]+=h*velocity[id+j]
  project(h)
 }
+const displace=` vec3 moveFabric(vec3 p){
+ vec3 coord=(p*25.+vec3(11.5,12.5,7.5))/vec3(23.,25.,15.);
+ coord.y=min(coord.y,.94); vec3 d=texture(motion,coord).xyz;
+ if(hoodPiece>.5){
+ float brim=smoothstep(.35,.395,p.y)*smoothstep(.045,.11,p.z);
+ d=mix(d,texture(motion,vec3(coord.x,.88,.66)).xyz,brim*.92);
+ }
+ return tailor(p)+amount*d;
+ }`
 export function surface(o){
  const m=o.material=o.material.clone(),weave=o.userData.weave
  const pos=o.geometry.attributes.position
@@ -89,15 +98,7 @@ export function surface(o){
  attribute float slit;varying float opening;
  attribute float soak;
  varying float wet;
- vec3 moveFabric(vec3 p){
- vec3 coord=(p*25.+vec3(11.5,12.5,7.5))/vec3(23.,25.,15.);
- coord.y=min(coord.y,.94); vec3 d=texture(motion,coord).xyz;
- if(hoodPiece>.5){
- float brim=smoothstep(.35,.395,p.y)*smoothstep(.045,.11,p.z);
- d=mix(d,texture(motion,vec3(coord.x,.88,.66)).xyz,brim*.92);
- }
- return tailor(p)+amount*d;
- }\n`+s.vertexShader.replace('#include <beginnormal_vertex>',`
+${displace}\n`+s.vertexShader.replace('#include <beginnormal_vertex>',`
  #include <beginnormal_vertex>
  opening=slit;wet=soak;
  if(amount>.0001||hoodPiece>.5||abs(position.x)>.19){
@@ -134,62 +135,20 @@ export function surface(o){
  }
  const water=o.isInstancedMesh&&!!o.geometry.attributes.waterInfo
  if(water){
-  const previous=m.onBeforeCompile
   m.onBeforeCompile=s=>{
-   previous(s)
-   s.vertexShader='varying vec3 beadData;\n'+s.vertexShader.replace('uniform float hoodPiece;',`
-    attribute vec4 triA,triB,triC,waterInfo;
-    #define hoodPiece waterInfo.x
-   `).replace('transformed=moveFabric(position);',`
-    // Evaluate each corner with exactly the shell vertex function, then
-    // interpolate. Sampling wind just at the centre drifts on folded cloth.
-    vec3 pa=moveFabric(triA.xyz),pb=moveFabric(triB.xyz),pc=moveFabric(triC.xyz);
-    vec3 shift=(pa-triA.xyz)*triA.w+(pb-triB.xyz)*triB.w+(pc-triC.xyz)*triC.w;
-    vec3 localPoint=mat3(instanceMatrix)*position;
-    vec3 up0=normalize(cross(triB.xyz-triA.xyz,triC.xyz-triA.xyz));
-    vec3 up1=normalize(cross(pb-pa,pc-pa));
-    vec3 axisR=cross(up0,up1);
-    if(waterInfo.y<.000001){
-     shift+=cross(axisR,localPoint)+cross(axisR,cross(axisR,localPoint))/max(.001,1.+dot(up0,up1));
-    }
-    beadData=waterInfo.yzw;
-    transformed=position+inverse(mat3(instanceMatrix))*shift;
-   `).replace('if(amount>.0001||hoodPiece>.5||abs(position.x)>.19)','if(false)')
-   s.uniforms.shellImage=backdrop;s.uniforms.waterPPM=pixelScale
-   s.fragmentShader='uniform sampler2D shellImage;uniform float waterPPM;varying vec3 beadData;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-    vec2 size=vec2(textureSize(shellImage,0)),uv=gl_FragCoord.xy/size;
-    float radius=waterPPM*beadData.y;
-    float ndv=clamp(normal.z,0.,1.);
-    float fresnel=.0204+.9796*pow(1.-ndv,5.);
-    // Bend the camera ray through a convex water/air interface. A bounded
-    // ray length keeps background samples inside the local contact patch.
-    vec3 bent=refract(vec3(0.,0.,-1.),normal,1./1.333);
-    vec2 shift=bent.xy*radius*(.61+.94*ndv)/size;
-    vec3 ground=texture2D(shellImage,uv).rgb;
-    vec3 refracted=texture2D(shellImage,clamp(uv+shift,vec2(0.),vec2(1.))).rgb;
-    float contrast=abs(dot(refracted-ground,vec3(.22,.7,.08)));
-    refracted=mix(refracted,ground,smoothstep(.33,.75,contrast));
-    float nearView=smoothstep(.7,8.,radius);
-    float rim=pow(1.-ndv,1.5);
-    float beam=dot(normal,normalize(vec3(-.37,.49,.8)));
-    float glint=smoothstep(mix(.67,.965,nearView),.997,beam);
-    float bounce=smoothstep(.80,.984,dot(normal,normalize(vec3(.45,-.72,.57))));
-    float caustic=pow(max(dot(normal,normalize(vec3(.29,-.86,.41))),0.),10.);
-    vec3 glass=refracted*vec3(.93,.966,.995)*(.65+.29*ndv+.31*caustic);
-    vec3 sky=outgoingLight*.085+vec3(.34,.41,.47);
-    outgoingLight=mix(glass,sky,fresnel)+vec3(.96,.986,1.)*(mix(.64,.91,nearView)*glint+.24*bounce+.12*rim);
-    // Preserve a bright subpixel highlight as the bead approaches a pixel.
-    outgoingLight+=vec3(.07,.09,.10)*(1.-nearView)*ndv;
-    diffuseColor.a=beadData.x>0.?.43:.985;
-    #include <opaque_fragment>`)
+   Object.assign(s.uniforms,uniforms,{shellImage:backdrop,waterPPM:pixelScale})
+   const shaders=beadOptics(hoodGLSL,displace)
+   s.vertexShader=shaders.vertex
+   s.fragmentShader=shaders.fragment
   }
  }
  m.customProgramCacheKey=()=>water?'water':weave?'wovenWeather':'trimWeather'
 }
 // Orthographic rain shadow from the direction of travel. Store coverage in garment coordinates.
+let rainDepth
 function exposure(dir){
  const a=V().crossVectors(dir,V(0,0,1)).normalize(),b=V().crossVectors(dir,a).normalize(),size=256
- let depth=new Float32Array(size*size).fill(100)
+ const depth=rainDepth=new Float32Array(size*size).fill(100)
  const p=V(),N=V()
  for(const {o,exposure} of items){
  const {position,normal}=o.geometry.attributes
@@ -244,7 +203,7 @@ function passBy(model,dir,scale){
  let j=0
  for(let i=0;i<seeds.length*weather.rain;i++){
   const [a,b,c,d]=seeds[i],x=(a-.5)*1.92,y=(b-.5)*1.75
-  if(x*x+y*y<.222)continue
+  if(x*x+y*y<.222||rainDepth?.[Math.round(x*146)+128+256*(128-Math.round(y*146))]<10)continue
   const speed=2.1+2.2*d,r=.00048+.00074*d
   const z=((c+time*speed/1.84)%1-.5)*1.84
   p.copy(dir).multiplyScalar(z).addScaledVector(u,x).addScaledVector(v,y)
