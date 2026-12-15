@@ -30,7 +30,7 @@ function centre(p){
 // Reject handles hidden behind the body or the opposite sleeve.
 export function pickZip(model,rig,cam,e,hit){
  if(!rig||e.shiftKey||e.button>0)return
- const exact=hit?.object.name.match(/^(?:Cast · )?(Main|[LR]_(?:pocket|vent)|Internal)_(?:slider|pull_ring)/)
+ const exact=hit?.object.name.match(/^(?:Cast · )?(Main|[LR]_(?:pocket|vent|bicep)|Internal)_(?:slider|pull_ring)/)
  if(exact)return rig.tracks.find(t=>t.name===exact[1])
  const p={x:e.clientX,y:e.clientY},px=innerHeight/(cam.top-cam.bottom)
  let best,limit=(e.pointerType==='touch'?15:8)+Math.min(12,.003*px)

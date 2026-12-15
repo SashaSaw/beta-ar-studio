@@ -1,6 +1,14 @@
-# Beta AR • Panel and weather study
+# Arc’teryx panel and weather study
 
-Open the downloaded HTML in a WebGL 2 browser. The page works offline and includes the five model files. The Bond release includes a 20-second film with stereo sound.
+Open the downloaded HTML in a WebGL 2 browser. The page works offline and includes the five model files. The Crest release includes a 20-second film with stereo sound.
+
+## Crest • v0.18 • Alpha SV
+
+The Alpha SV is reconstructed from the Arc’teryx product page and the gallery photographs cited in [sources.txt](sources.txt). Reference photos for the five colourways and key views are kept under `studio/assets/Alpha-SV-*`. The cut keeps the 56 patterned fabric pieces of the Beta AR study but changes the silhouette and features: a slightly longer, deeper hem, a roomier regular body and sleeves, a taller stand collar, a larger helmet-compatible StormHood with a wider brow and raised crown, harness-compatible chest pockets moved up and outward, a left bicep zip pocket on screen right, two internal dump pockets, a zippered internal security pocket, Cohaesive-style hem adjusters and ribbed moulded RS-style pull grips. The uniform 100D face uses near-equal yoke and body tones and softer body ripples than the hybrid Beta AR.
+
+The five Alpha SV colourways are Larch, 24K Black, Aquaculture / AC, Dark Jade and Stoneflash. Colours were sampled from the product photographs and are visual approximations. **Fit** now exposes seven zippers: Main, Left/Right pocket, Left/Right vent, Inside zip and R bicep. Drag any slider or ring directly; **Details** adds **Chest pocket**, **Bicep pocket** and **Hem adjuster** views. **Inside zip** includes the internal dump pocket meshes. The pattern archive is `Beta-Crest-pattern.zip` (56 pieces, 111 join groups, chest pocket and bicep placements). Internal dump pockets and hem adjusters are unpatterned additions to the viewer.
+
+Checks for this iteration: `node check-seams.cjs atelier/Larch.glb` reports 4,452 row checks, 2,339 joins, sub-micron join gaps and 17.8 mm vent opening; `node check-pulls.cjs` passes all seven tracks including R_bicep; `node verify-drag.cjs`, `node verify.cjs`, `node crest-check.cjs` against the v0.17 Bond viewer and `node sweep.cjs` pass. Compared with v0.17 in matching views, the taller hood and collar, raised chest pockets and bicep zip are visible; the main seam and weather systems are shared. These remain visual reconstructions from photographs, not factory patterns.
 
 ## Bond • v0.17
 
@@ -14,7 +22,7 @@ Drag a slider, ring or pull tab along the zipper. Hover to see the opening perce
 
 Use **Enable sound** in the top toolbar or interact with the jacket to start stereo playback. **Weather** controls volume. **Storm** turns on both wind and rain. **Mute sound** silences the viewer until you enable sound or adjust the volume. The browser must allow audio playback.
 
-Run `node check-pulls.cjs` for all six tracks and `node verify-drag.cjs` to check releasing and regrabbing the main pull at jacket scale.
+Run `node check-pulls.cjs` for all seven tracks on the Alpha SV (the earlier six on older tags) and `node verify-drag.cjs` to check releasing and regrabbing the main pull at jacket scale.
 
 ## Squall • v0.15
 
@@ -39,11 +47,11 @@ Run `CHECK_LAYERS=1 node check-seams.cjs` and then `.venv/bin/python layers.py` 
 
 ## Construction
 
-Each GLB has 56 fabric pieces and 172 meshes in total. The cheek, crown, peak and rear hood pieces join a wraparound neckline behind the stand collar. The front and rear sleeve caps share the raglan curves and underarm edges of the body. Paired edges have coincident coordinates and averaged normals. The mesh objects remain separate to allow exploded inspection. Zipper paths follow the assembled surface. Main teeth, tape, tracks, sliders, rings, cords, pulls and cuff fasteners are independent geometry. Pocket and vent tracks represent sealed zips. Fit animates the six zip assemblies. The main opening moves the front pieces and the storm guard. The underarm vents separate real gusset and flank edges. The hand and internal pockets use split tape edges and shader cutouts. The internal slider faces into the shell. Pull swing uses a damped pendulum per track. The zip stops stay on the garment. Extreme settings can reveal intersections or gaps.
+Each GLB has 56 patterned fabric pieces, two unpatterned internal dump pocket meshes and 190 meshes in total. The cheek, crown, peak and rear hood pieces join a wraparound neckline behind the stand collar. The front and rear sleeve caps share the raglan curves and underarm edges of the body. Paired edges have coincident coordinates and averaged normals. The left bicep zip follows the outer upper sleeve; chest pocket openings use the same split-tape and receiver mechanic as the earlier pockets. The mesh objects remain separate to allow exploded inspection. Zipper paths follow the assembled surface. Main teeth, tape, tracks, sliders, rings, cords, pulls and cuff fasteners are independent geometry. Pocket, bicep and vent tracks represent sealed zips. Fit animates the seven zip assemblies. The main opening moves the front pieces and the storm guard. The underarm vents separate real gusset and flank edges. The harness chest pockets, bicep pocket and internal pockets use split tape edges and shader cutouts. The internal slider faces into the shell. The bicep pull follows the posed sleeve. Pull swing uses a damped pendulum per track. The zip stops stay on the garment. Extreme settings can reveal intersections or gaps.
 
-The Alpine pattern ZIP includes 56 full-size SVG templates, 111 groups of matched seams, 10 mm trial allowances, balance marks, placement guides and a test assembly sequence. Start with Read first.txt. Print a 100 mm reference bar at actual size and measure it. These are ungraded pattern experiments for a mock-up. The rear hood has about 21% local edge distortion at the 95th percentile. Check nape, crown, sleeve mobility, grain and closures on a toile. Matching edge lengths are a mathematical constraint, not a physical measurement. The viewer adds shaping and movement after this base pose.
+The Crest pattern ZIP includes 56 full-size SVG templates, 111 groups of matched seams, 10 mm trial allowances, balance marks, placement guides and a test assembly sequence. Start with Read first.txt. Print a 100 mm reference bar at actual size and measure it. These are ungraded pattern experiments for a mock-up. Check nape, crown, sleeve mobility, grain and closures on a toile. Matching edge lengths are a mathematical constraint, not a physical measurement. The viewer adds shaping and movement after this base pose. The two internal dump pockets and hem adjusters are not included as pattern pieces.
 
-Panel-layout.svg contains the earlier unsculpted surfaces. The orange marks indicate main and hand-pocket zip locations. The marker dots show edge samples. The source includes the full coordinate arrays in pattern.npz. The layout uses least-squares conformal flattening with scale restored from 3D edge lengths. Double curvature distorts flat lengths. 3D edge matching does not guarantee that independently flattened edges can be sewn together without adjustment.
+Panel-layout.svg contains the current Alpha SV unsculpted surfaces. The orange marks indicate main, harness chest, bicep and vent zip locations. The marker dots show edge samples. The source includes the full coordinate arrays in pattern.npz. The layout uses least-squares conformal flattening with scale restored from 3D edge lengths. Double curvature distorts flat lengths. 3D edge matching does not guarantee that independently flattened edges can be sewn together without adjustment.
 
 This is a visual reconstruction informed by product views. Colours, cloth structure, dimensions, pocket bags and hidden layers are inferred. It is not an Arc’teryx factory pattern. Do not cut fabric from the diagram without physical measurements, fitting, seam allowances, interfacing and a test garment. The five variants use the same reconstructed cut. The archived model includes a photo crop. Detail replaces it with a reconstructed collar patch and typeset artwork. The source mark and product images belong to the respective rights holders. No commercial publication clearance is included.
 
@@ -67,8 +75,13 @@ From the panels directory run the following commands.
     python pattern_proof.py
     node verify.cjs
     node check-seams.cjs
+    node check-pulls.cjs
+    node verify-drag.cjs
     node sweep.cjs
     node inspect-details.cjs
+    # Compare the current build with a previous release viewer
+    node crest-check.cjs /path/to/Beta-Bond.html Beta-Field.html
+    node crest-compare.cjs
     sh render-film.sh
     node snapshot.cjs
     .venv/bin/python snapshot.py

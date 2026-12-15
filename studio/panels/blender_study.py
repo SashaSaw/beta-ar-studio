@@ -52,6 +52,8 @@ def sculpt(p,trim=None):
     ribs+=7*fold(u-94+.23*(h-558)+6*sin(.023*h),10)*bell(h-610,89)
     ribs-=6*fold(u-58-.16*(h-491)+7*sin(h*.023+s),9)*bell(h-508,132)
     ribs+=6*fold(h-412-.84*(u-146)+8*s,13)*bell(u-136,49)
+    # Alpha SV's 100D face is stiffer: soften the fine body ripples.
+    ribs*=.86
     depth=z*(1-body*(.13+.22*ramp(380,780,h)))+np.tanh(z/45)*body*side*ribs*(1-.45*bell(u-127,20)*bell(h-485,155))
     depth+=np.tanh(z/30)*5*fold(u-132-.41*(h-260)+7*s,10)*bell(h-272,53)
     width=x+s*body*side*(-8*bell(h-543,134)+.41*ribs)

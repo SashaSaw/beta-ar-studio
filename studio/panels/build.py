@@ -49,7 +49,8 @@ def tube(name,line,r,mat='cord',n=8):
  submit(name,q,stack(a[None,:]/pi,np.r_[0,np.cumsum(norm(np.diff(p,axis=0)))][:,None]/8),mat,True)
 def seam(name,line,r=.68):tube(name,line,r,'binding',6)
 def clothfold(x,y):
- return (3.1*sin(x*.053+y*.015+.63*sin(y*.033))+2.7*sin(x*.092-y*.018)+.85*sin(x*.166+y*.059))*g(y-550,215)+2.6*g(y-625+.48*x,20)*g(x-165,42)-2.1*g(y-641+.48*x,13)*g(x-158,45)+5*g(y-413-.66*x,12)*g(x+134,51)+3.4*g(y-684-.21*x,11)*g(x+137,55)
+ # 100D GORE-TEX PRO ePE is stiffer than the hybrid Beta AR face; keep fewer, broader folds.
+ return .86*((3.1*sin(x*.053+y*.015+.63*sin(y*.033))+2.7*sin(x*.092-y*.018)+.85*sin(x*.166+y*.059))*g(y-550,215)+2.6*g(y-625+.48*x,20)*g(x-165,42)-2.1*g(y-641+.48*x,13)*g(x-158,45)+5*g(y-413-.66*x,12)*g(x+134,51)+3.4*g(y-684-.21*x,11)*g(x+137,55))
 # Four quadrants share their neckline, yoke and sleeve attachment nodes.
 body={};neck={};arms={};fr={}
 for side in [-1,1]:
@@ -61,23 +62,24 @@ for side in [-1,1]:
   # curved seam through the underarm
   edgeY=330+55*smooth((u-.42)/.5) if not back else 318+67*smooth((u-.58)/.42)
   y=neckY+(edgeY-neckY)*v
-  x=side*((95+88*sin(v*pi/2)**.92)*sin(a))
-  z=sign*((82+36*(v*(2-v)))*cos(a)+86*sin(v*pi)**.92*sin(a)**2.3)
+  x=side*((98+90*sin(v*pi/2)**.92)*sin(a))
+  z=sign*((86+38*(v*(2-v)))*cos(a)+88*sin(v*pi)**.92*sin(a)**2.3)
   # Limit shoulder bulging by interpolating to the raglan edge
-  z=sign*((82+36*(v*(2-v)))*cos(a*(1-.47*sin(v*pi)**.89)))+sign*2*sin(a*8+v*3)*sin(pi*v)*cos(a)
+  z=sign*((86+38*(v*(2-v)))*cos(a*(1-.47*sin(v*pi)**.89)))+sign*2*sin(a*8+v*3)*sin(pi*v)*cos(a)
   z+=sign*2.5*sin(7*a+v*8)*sin(pi*v)*sin(a)
   upper=stack(x,y,z)
   neck[side,back]=upper[0]
   arms[side,back]=upper[:,-1]
   u,v=grid(48,82);a=u*pi/2
-  hem=759+16*sin(a)**2+(33*cos(a)**2 if back else 0)
+  # Alpha SV: slightly longer harness-covering hem with a deeper rear drop.
+  hem=771+16*sin(a)**2+(36*cos(a)**2 if back else 0)
   y=edgeY[0]+(hem-edgeY[0])*v
-  w=183-6*sin(pi*v)+1.9*sin(9*v)*sin(pi*v)
+  w=191-4*sin(pi*v)+2.1*sin(9*v)*sin(pi*v)
   x=side*w*sin(a)
   wrinkle=(clothfold(x,y)+1.8*sin(x*.11+.012*y)*g(y-449,105)+4.1*g(y-672-.54*x,14)*g(x+130,40)-2.6*g(y-683-.54*x,8)*g(x+130,40))*smooth(abs(x)/50)*smooth(v*10)
   wrinkle+=(2.25*sin(29*a+v*13)+1.04*sin(55*a+v*15))*g(v-1,.068)
   x+=side*sin(a)*wrinkle
-  z=sign*(118-12*sin(pi*v)+wrinkle)*cos(a)
+  z=sign*(123-10*sin(pi*v)+wrinkle)*cos(a)
   y+=2.4*sin(9*a+side)*smooth(v)*sin(a)
   lower=stack(x,y,z);lower[0]=upper[-1]
   q=np.concatenate([upper,lower[1:]])
@@ -97,8 +99,9 @@ for side in [-1,1]:
   seam(prefix+'hem cord',q[-1],1.1)
   # stand collar joins the yoke at the exact neckline
   u,t=grid(48,18);a=u*pi/2
-  y0=(159-45*sin(a)**1.4) if not back else 93+21*sin(a)**2
-  q0=stack(side*sin(a)*(94+2*cos(3*a)),y0,sign*cos(a)*(97 if not back else 89))
+  # Taller stand collar for the helmet-compatible StormHood.
+  y0=(150-45*sin(a)**1.4) if not back else 84+21*sin(a)**2
+  q0=stack(side*sin(a)*(97+2*cos(3*a)),y0,sign*cos(a)*(102 if not back else 93))
   q=q0[0][None]*(1-t[:,:,None])+neck[side,back][None]*t[:,:,None]
   q[:,:,2]+=sign*sin(pi*t)*cos(a)*(2.5*sin(a*8+t*5)-5)
   panel(prefix+'collar',q,'yoke',flip)
@@ -122,14 +125,14 @@ for side in [-1,1]:
   # quadratic control points define the shoulder cap and hollow underarm
   c=cos(a);s=sin(a)
   k=np.minimum(1,t/.47)[:,:,None]
-  B=stack(side*(207+30*c),249-35*c+114*(1-c)**2/4,sign*85*s)
-  C=stack(side*(244+51*c),363-67*c,9+sign*72*s)
-  D=stack(side*(251+64*c),473-14*c,34+sign*64*s)
+  B=stack(side*(210+31*c),249-35*c+114*(1-c)**2/4,sign*88*s)
+  C=stack(side*(248+52*c),363-67*c,9+sign*75*s)
+  D=stack(side*(255+65*c),475-14*c,35+sign*66*s)
   shoulder=A*(1-k)**3+3*B*k*(1-k)**2+3*C*k*k*(1-k)+D*k**3
   k=np.maximum(0,(t-.47)/.53)[:,:,None]
   E=D+(D-C)*.65
-  F=stack(side*(272+48*c),610-13*c,78+sign*50*s)
-  G=stack(side*(292+42*c),718-12*c-sign*17*s,139+sign*39*s)
+  F=stack(side*(277+48*c),614-13*c,80+sign*52*s)
+  G=stack(side*(296+42*c),726-12*c-sign*17*s,142+sign*40*s)
   lower=D*(1-k)**3+3*E*k*(1-k)**2+3*F*k*k*(1-k)+G*k**3
   q=np.where((t<.47)[:,:,None],shoulder,lower)
   q[:,:,0]+=side*(11 if side>0 else 3)*smooth(t/.5)
@@ -165,7 +168,8 @@ for side in [-1,1]:
 # Separate wraparound hood. Lower boundary follows the back neck into the front stand.
 u,t=grid(128,58)
 a=(u-.5)*pi*4/3
-r,d,h,adv=loft(t,(0,95,82,173,0),(.18,111,107,154,-6),(.48,113,124,80,-6),(.78,104,122,11,-1),(1,85,89,-25,8))
+# Helmet-compatible StormHood: wider cavity, deeper rear and higher crown.
+r,d,h,adv=loft(t,(0,101,88,173,0),(.18,121,118,154,-8),(.48,124,136,78,-8),(.78,114,134,4,-2),(1,91,97,-33,10))
 x=r*sin(a);z=adv-d*cos(a)+57*smooth((abs(a)-1.23)/.88)*t
 y=h+27*(abs(a)/(2*pi/3))**2*(1-t)+25*sin(a)**2*t
 x+=sin(a)*sin(t*pi)*(4.1*sin(9*a+4*t)+4.8*sin(17*t+5*a))
@@ -196,7 +200,7 @@ cap[:,:,2]+=sin(pi*u)*smooth(t)*17
 panel('Hood crown',cap,'yoke',False)
 seam('Crown seam',hood[-1],.9)
 u,t=grid(48,12)
-brim=cap[-1][None]+stack(0,t*(8+7*sin(pi*u)),t*(6+32*sin(pi*u)))
+brim=cap[-1][None]+stack((u-.5)*5*t,t*(10+8*sin(pi*u)),t*(7+44*sin(pi*u)))
 panel('Peak',brim,'yoke',False)
 seam('Brim binding',brim[-1],1.35)
 for j,name in [(0,'L'),(-1,'R')]:
@@ -243,9 +247,10 @@ def zipset(name,path,width,normal=(0,0,1),main=False):
  rope=CS([0,.26,.54,.79,1],loc([0,-1,-2,0,2],[14,20,28,37,44],[4,7,7,6,5]))(np.linspace(0,1,23))
  tube(name+' braided pull',rope,1.41,'braid')
  u,t=grid(9,20)
- x=4.6*(u*2-1)*(.61+.39*smooth(t*5))+.8*t
- q=loc(x,14+t*38,5+10*t+1.7*sin(3.14*u))
- submit(name+' pull tab',q,stack(u,t),'tape')
+ # RS slider: longer ribbed moulded grip instead of a smooth woven tab.
+ x=5.0*(u*2-1)*(.61+.39*smooth(t*5))+.8*t
+ q=loc(x,14+t*40,5+10*t+1.7*sin(3.14*u)+1.15*sin(t*38)*smooth(t*4))
+ submit(name+' pull tab',q,stack(u,t),'rubber')
  seam(name+' grip edge',q[-1],1.)
  if not main:
   for end in [0,-1]:
@@ -269,8 +274,9 @@ zipset('Main',fr[1][:,0],13,main=True)
 for side in [-1,1]:
  q=fr[side]
  nm='L' if side<0 else 'R'
- z=path_at(q[64:108],np.linspace(20.6,27,44))
- zipset(nm+' pocket',z,9,(.68*side,0,.76))
+ # Harness-compatible chest pockets sit above a climbing harness.
+ z=path_at(q[50:88],np.linspace(13.5,20.5,38))
+ zipset(nm+' pocket',z,9,(.72*side,0,.70))
  under=sleeves[side,False][:43,-1]
  vent=np.concatenate([body[side,False][61:40:-1,-1],under])[::-1]
  zipset(nm+' vent',vent,9,(side,0,.18))
@@ -279,15 +285,34 @@ for side in [-1,1]:
  rope=start+stack(side*np.linspace(0,12,18),np.linspace(0,29,18),4+np.linspace(0,19,18)+3*sin(np.linspace(0,pi,18)))
  tube(nm+' elastic',rope,1.48,'cord')
  tube(nm+' lock',rope[-6:],3.55,'rubber')
+# Left bicep pocket on the wearer's left (screen right in the initial front view).
+arm=sleeves[1,False]
+z=path_at(arm[18:44],np.linspace(11,14,26))
+zipset('R_bicep',z,8,(.62,0,.78))
 # Concealed hand pocket bags attached behind the face panels. Shapes inferred from zipper endpoints.
 for side in [-1,1]:
  nm='L' if side<0 else 'R'
- Q=fr[side][61:128,4:36].copy()
- u,v=grid(31,66)
- Q[:,:,2]-=4+11*sin(pi*u)*sin(pi*v)
- Q[:,:,0]*=.967
+ # Chest pocket bags follow the raised harness pocket zips.
+ Q=fr[side][48:92,11:24].copy()
+ u,v=grid(12,43)
+ Q[:,:,2]-=4+8*sin(pi*u)*sin(pi*v)
+ Q[:,:,0]*=.975
  panel(nm+' pocket bag',Q,'lining',side>0)
  seam(nm+' pocket bag binding',Q[-1],1.2)
+# Two internal dump pockets (unpatterned; shown in the inside view).
+for side,nm in [(-1,'L'),(1,'R')]:
+ Q=fr[side][54:114,6:34].copy()
+ u,v=grid(27,59)
+ Q[:,:,2]-=26+7*sin(pi*u)*sin(pi*v)
+ Q[:,:,0]*=.955
+ submit(nm+' internal dump',Q,stack(u,v),'lining',side>0)
+ seam(nm+' internal dump binding',Q[-1],.8)
+# Cohaesive hem adjusters: low-profile glove-friendly cord locks at the hem.
+for side,nm in [(-1,'L'),(1,'R')]:
+ p=fr[side][-1,26].copy()
+ line=np.array([p,p+[side*5,3,3],p+[side*12,2,4],p+[side*18,-1,3],p+[side*17,-6,2]])
+ tube(nm+' hem adjuster cord',line,1.15,'cord')
+ tube(nm+' hem adjuster',line[-3:],2.65,'rubber')
 Q=fr[1][42:92,2:21].copy()
 u,v=grid(18,49)
 Q[:,:,2]-=22+4*sin(pi*u)*sin(pi*v)
@@ -379,6 +404,6 @@ def save(name,colors):
  data.extend(bytes((-len(data))%4));D['buffers']=[dict(byteLength=len(data))]
  j=json.dumps(D).encode();j+=b' '*((-len(j))%4)
  Path('models/'+name+'.glb').write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(j)+len(data),len(j),b'JSON')+j+struct.pack('<I4s',len(data),b'BIN\0')+data)
-for name,palette in dict(Larch=[[235,146,18],[251,184,49],[202,116,39]],Black=[[30,30,35],[37,36,41],[25,24,28]],Cloud=[[82,81,88],[173,172,177],[211,211,215]],Jade=[[38,65,59],[115,96,82],[166,148,127]],Stratus=[[71,78,103],[126,133,159],[40,44,61]]).items():
+for name,palette in dict(Larch=[[237,150,20],[249,181,39],[199,113,32]],Black=[[31,30,33],[38,37,39],[23,22,25]],Aqua=[[52,166,214],[26,137,180],[20,34,36]],Jade=[[44,60,54],[30,40,36],[24,25,26]],Stone=[[211,213,211],[152,154,152],[76,76,74]]).items():
  save(name,palette)
 np.savez('pattern.npz',**patterns)

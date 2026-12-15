@@ -6,7 +6,7 @@ export function control(key,label){
  el.textContent=label
  const out=document.createElement('output'),slider=document.createElement('input')
  Object.assign(slider,{id:key,type:'range',min:0,max:100,value:Math.round(fit[key]*100)})
- if(/^(Main|Internal|[LR]_(pocket|vent))$/.test(key))slider.step=.01
+ if(/^(Main|Internal|[LR]_(pocket|vent|bicep))$/.test(key))slider.step=.01
  slider.oninput=()=>{fit[key]=slider.value/100;out.value=key==='cinch'?Math.round(fit.cinch*travelMM)+' mm':Math.round(slider.value)+'%'}
  slider.oninput();el.append(out,slider);document.querySelector('#settings').append(el)
 }

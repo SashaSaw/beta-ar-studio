@@ -2,7 +2,9 @@
 
 [Live jacket](https://sashasaw.github.io/beta-ar-studio/) · [Release history](../README.md#iterations) · [Codex skill](../.agents/skills/beta-ar-studio/SKILL.md) · [Usage and cost](#usage-and-cost)
 
-The most useful way to inspect Bond is to **open the main zip halfway and look sideways**. From the front, a strip of zipper tape can look sewn in even when it floats in front of the jacket. Switch to **Details → Zip seam** and watch the tape meet the yoke as the slider moves. [Compare Glide and Bond](https://sashasaw.github.io/beta-ar-studio/compare.html) to see why the attachment matters.
+The v0.18 **Crest** study applies the same stack to a second shell: the Arc’teryx **Alpha SV**. Its source photographs, colourway samples and product-page feature list are recorded in [studio/panels/sources.txt](../studio/panels/sources.txt) and `studio/assets/Alpha-SV-*`. Start with **Details → Bicep pocket**, then open **Details → Chest pocket** and drag the bicep slider in **Fit**. Compare it with the v0.17 Bond viewer using the generated comparison page.
+
+The most useful way to inspect Bond is still to **open the main zip halfway and look sideways**. From the front, a strip of zipper tape can look sewn in even when it floats in front of the jacket. Switch to **Details → Zip seam** and watch the tape meet the yoke as the slider moves. [Compare Glide and Bond](https://sashasaw.github.io/beta-ar-studio/compare.html) to see why the attachment matters.
 
 That test captures a lesson we used throughout the project. Choose a view and an action that can reveal the defect before deciding what to change.
 
@@ -19,7 +21,7 @@ That test captures a lesson we used throughout the project. Choose a view and an
 | Change sound or video | [Web Audio](../studio/panels/ambience.js), [camera sequence](../studio/panels/feature-film.js), [FFmpeg export](../studio/panels/render-film.sh) | Weather timing, sound direction and a silent path |
 | Ship offline | [Node and esbuild packer](../studio/panels/pack.cjs) | Shared geometry across five GLBs and all assets embedded in the HTML |
 
-Blender supplies the evaluated shell. Three.js loads it and runs the interactive scene in WebGL 2. JavaScript updates motion and attachments. GLSL handles fine surface detail and optical effects. Chrome renders the 480 frames of the 20-second Bond film at 24 fps. FFmpeg combines them with the synthesized soundtrack. GitHub Pages hosts the viewer.
+Blender supplies the evaluated shell. Three.js loads it and runs the interactive scene in WebGL 2. JavaScript updates motion and attachments. GLSL handles fine surface detail and optical effects. Chrome renders the 480 frames of the 20-second film at 24 fps. FFmpeg combines them with the synthesized soundtrack. GitHub Pages hosts the viewer.
 
 ## One lesson from each release
 
@@ -44,6 +46,7 @@ These are suggested experiments based on what each version introduced. The [rele
 | 15 · Squall | Make independent effects respond to the same controls. | Sweep the weather direction. Check the wet side, stereo balance and movement together. |
 | 16 · Glide | Releasing a control is part of using it. | Open the jacket, let go, find the pull again at normal scale and close it. |
 | 17 · Bond | Follow the moving edge along its entire length. | Inspect the backing at the collar, yoke and body during opening and closing. |
+| 18 · Crest | A new jacket is a new pattern, not a recolour. | Move the chest pockets above harness height, add the left bicep track and test the taller helmet hood against the product photographs. Compare old and new in the same views with `crest-check.cjs`. |
 
 ## Practical recipes
 
@@ -71,6 +74,14 @@ For the published still we used the Bond film view, a temporary depth-of-field a
 - Start with `detail('mark', 18)`. Set `testRig.weather` to wind 0, rain 1, tilt 75 and azimuth 15. Advance 105 calls to `testRig.draw()`, set rain to 0 and advance nine more.
 - Capture `detail('mark', 18.8, 0.155)`. It returns a base64 JPEG. Expect some variation in drop placement and rendering across devices.
 
+### Reconstruct another shell from the product page
+
+1. **Collect evidence.** Save the product page URL and the gallery views for every colourway in `studio/panels/sources.txt`; keep the key reference photos under `studio/assets/` so the study stays reproducible. Product copy gives the feature list (pocket count, hood type, hem system, fabric weight).
+2. **Sample the colours.** Read front-view photographs against their neutral background, sample shell and hardware tones, and set the `hi`, `lo` and `tint` palette triplets in `build.py`. Treat these as visual approximations, not measured dyes.
+3. **Change the cut and features.** Edit the panel dimensions in `build.py` first, keeping the 56-piece pattern topology and shared-edge construction. Move pocket paths in the `fr[side]` grid, add a zipset on the relevant sleeve or body panel, and keep hardware names aligned with `hardware.js`/`pull.js`. Update the pattern layout and pattern-proof placements.
+4. **Transfer through Blender.** Run `build.py`, `validate.py`, `layout.py`, `.venv/bin/python blender_study.py`, then `node pack.cjs`. Update `pack.cjs` variant names and the viewer palette labels when colourways change.
+5. **Compare and verify.** Run the seam and interaction checks, capture matched views from the old release viewer and the new build with `node crest-check.cjs old.html Beta-Field.html`, build the comparison page, and keep the standalone HTML, film, source archive, Blender study and pattern ZIP in the release.
+
 ### Keep the viewer responsive
 
 Measure a whole-jacket frame and a macro frame separately. A small field of view can still submit thousands of invisible objects. Bond culls off-camera rain instances and cuff fibres, reuses stationary macro shadows and shares geometry across colourways. Keep simulation state alive when skipping invisible draws so drops do not restart on camera movement. Check the packer's byte equality test before sharing geometry after a model edit.
@@ -93,13 +104,13 @@ node verify-drag.cjs
 ```
 
 - **Geometry.** Bond checks 307 rows on each side across seven poses, or 4,298 row checks, plus 2,339 fixed joins. A passing result still needs a side view to catch visible gaps in the backing.
-- **Interaction.** Check all six pulls, release and regrab the main slider, then return from Inside zip. Confirm Fit and direct manipulation agree.
+- **Interaction.** Check all seven pulls including R_bicep, release and regrab the main slider, then return from Inside zip. Confirm Fit and direct manipulation agree.
 - **Appearance.** Compare dry front and profile, opposing winds, directional rain, separated panels and thread zoom under matched conditions. Recheck the darkest colour for lost detail.
-- **Delivery.** Open the standalone HTML offline. Try all five colours, enable and mute sound, and inspect the first and final film frames. Keep earlier exports and verify release digests with the [archive check](../README.md#check-the-archive) for a new release.
+- **Delivery.** Open the standalone HTML offline. Try all five colourways, enable and mute sound, and inspect the first and final film frames. Keep earlier exports and verify release digests with the [archive check](../README.md#check-the-archive) for a new release.
 
 ## Usage and cost
 
-Across 17 iterations, **1,055 model calls used 128,469,590 tokens**. The estimated standard API equivalent was **$73.57 USD (about £57.30)**. This is a retrospective estimate for this project. The subscription logs do not establish a separate cash charge. The estimate excludes local rendering, hardware and later documentation work.
+Across the first 17 Beta AR iterations, **1,055 model calls used 128,469,590 tokens**. The estimated standard API equivalent was **$73.57 USD (about £57.30)**. The v0.18 Alpha SV session is not included in this historical total. This is a retrospective estimate for this project. The subscription logs do not establish a separate cash charge. The estimate excludes local rendering, hardware and later documentation work.
 
 | Version | Cached input | Fresh input | Output | Calls | Estimated USD |
 | --- | ---: | ---: | ---: | ---: | ---: |

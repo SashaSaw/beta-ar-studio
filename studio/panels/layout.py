@@ -8,7 +8,7 @@ def line(x,y,u,v,color='#a5a599'):
  out.append(f'<path d="M{x} {y} L{u} {v}" stroke="{color}"/>')
 def path(a,style):
  out.append('<path d="M'+' L'.join('%.2f %.2f'%tuple(p) for p in a)+'" '+style+'/>')
-text(56,65,'BETA AR    /    CONSTRUCTION STUDY',20,700)
+text(56,65,'ALPHA SV    /    CONSTRUCTION STUDY',20,700)
 text(53,139,'Panel layout',66,700)
 text(56,181,'56 pieces flattened from the 3D shell  •  L and R follow the front view  •  Dots mark sample points along the edges',23)
 text(56,217,'Estimated dimensions in mm. No seam allowances, ease or cutting tolerances. Check against a physical sample before cutting.',19)
@@ -46,14 +46,17 @@ for k in sorted(groups):
    for a1,b1 in edge[::10]:
     out.append(f'<circle cx="{a1}" cy="{b1}" r="1.75" fill="#394440"/>')
   if n.endswith('front shell'):
-   b=np.arange(6,50);track=np.linspace(20.6,27,len(b));u=track.astype(int)
+   b=np.arange(10,49);track=np.linspace(13.5,20.5,len(b));u=track.astype(int)
    path(q[b,u]+(q[b,u+1]-q[b,u])*(track-u)[:,None],'fill="none" stroke="#a74717" stroke-width="5"')
+  if n=='R outer upper sleeve':
+   b=np.arange(18,44);track=np.linspace(11,14,len(b));u=track.astype(int)
+   path(q[b,u]+(q[b,u+1]-q[b,u])*(track-u)[:,None],'fill="none" stroke="#a74717" stroke-width="4"')
   if n.startswith(('L front','R front')) and n.endswith(('shell','yoke','collar')):
    path(q[:,0],'fill="none" stroke="#a74717" stroke-width="4"')
   text(x,y+70+h,f'{w:.0f} × {h:.0f}',15,400,'#55584d')
   x+=W+16
  y+=row+120
-line(56,y,2194,y);text(56,y+41,'Orange lines indicate main and pocket zipper placements. Blue pieces are internal. Hardware is supplied as separate 3D components.',20)
+line(56,y,2194,y);text(56,y+41,'Orange lines indicate main, harness chest, bicep and vent zipper placements. Blue pieces are internal. Hardware is supplied as separate 3D components.',20)
 H=int(y+87)
 Path('Panel-layout.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="2250mm" height="{H}mm" viewBox="0 0 2250 {H}" font-family="Helvetica,Arial,sans-serif"><rect width="2250" height="{H}" fill="#faf9f4"/>'+''.join(out)+'</svg>')
 import resvg_py

@@ -5,7 +5,7 @@ import {changedArms,poseArms} from './arms'
 import {openFront,seamGroups,joinNormals} from './seam'
 import * as T from 'three'
 import {fit,control} from './fit'
-const V=()=>new T.Vector3(),names=['Main','L_pocket','R_pocket','L_vent','R_vent','Internal']
+const V=()=>new T.Vector3(),names=['Main','L_pocket','R_pocket','L_vent','R_vent','Internal','R_bicep']
 for(const key of names){fit[key]=0;control(key,key.replace('_',' ')+' open')}
 const rigs=new WeakMap()
 function build(model){
@@ -32,7 +32,7 @@ function build(model){
   const name=o.name,k=names.findIndex(n=>name.startsWith(n+'_')),main=k===0
   const internal=name==='Internal_chest_pocket',move=k>=0&&/slider|bridge|pull|grip/.test(name)
   const side=/^L_|^Left|^Zip/.test(name)?-1:/^R_|^Right|^Chest|^Internal/.test(name)?1:0
-  const cut=internal?[5]:/front_shell|front_flank/.test(name)?[side<0?1:2]:[]
+  const cut=internal?[5]:/front_shell|front_flank/.test(name)?[side<0?1:2]:/^R_outer_upper_sleeve$/.test(name)?[6]:[]
   const g=o.geometry
   if(/_(tape|channel)$/.test(name)){
    // Duplicate the centre column so the two lips have independent edges.
@@ -79,8 +79,9 @@ function build(model){
  // Cache candidate host triangles along each pocket before deformation.
  // The front surface is curved enough to hide a straight ribbon at full travel.
  for(const {o,rest,side} of parts){
-  if(!/^[LR]_front_(shell|flank|yoke)$/.test(o.name))continue
-  const path=tracks[side<0?1:2].path,idx=o.geometry.index.array
+  const bicep=/^R_outer_upper_sleeve$/.test(o.name)
+  if(!/^[LR]_front_(shell|flank|yoke)$/.test(o.name)&&!bicep)continue
+  const path=tracks[bicep?6:(side<0?1:2)].path,idx=o.geometry.index.array
   for(let j=0;j<idx.length;j+=3){
    const a=V().fromBufferAttribute(rest,idx[j]),b=V().fromBufferAttribute(rest,idx[j+1]),c=V().fromBufferAttribute(rest,idx[j+2])
    for(const f of path)if(a.distanceToSquared(f.p)<.029**2)(f.contact??=[]).push({a,b,c})

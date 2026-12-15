@@ -6,7 +6,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
  await p.goto((process.argv[2]||'file://'+process.cwd()+'/Beta-Field.html')+'#film')
  await p.waitForFunction(()=>window.ready)
- for(const name of ['Main','L_pocket','R_pocket','L_vent','R_vent','Internal']){
+ for(const name of ['Main','L_pocket','R_pocket','L_vent','R_vent','Internal','R_bicep']){
   const [x,y,track]=await p.evaluate(name=>{
    const {models,draw,weather,fit,setPose}=testRig,model=models[0]
    const vent=name.endsWith('vent'),inside=name==='Internal'

@@ -12,7 +12,9 @@ const details={
  eyelet:['Eyelet','R_elastic_rubber',52,-.8,.16],
  seam:['Stitches','R_front_yoke',107,-.32,.04],
  inside:['Inside zip','Internal_tape',4.3,Math.PI,0],
- pocket:['Pocket','R_pocket_slider',32,-.53,.17],
+ pocket:['Chest pocket','R_pocket_slider',30,-1.15,.7],
+ bicep:['Bicep pocket','R_bicep_slider',26,-1.05,.35],
+ hem:['Hem adjuster','R_hem_adjuster',11,-.55,.1],
  cuff:['Cuff','R_outer_cuff_fastener',11,-.72,-.22],
  mark:['Chest mark','Chest_embroidery',10,-.31,.11],
  rain:['Rain','R_front_yoke',19,-.25,.03]

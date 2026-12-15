@@ -175,10 +175,15 @@ def tracks(n,q):
     if 'front' in n and n.endswith(('yoke','shell','front collar')):
         yield 'main',q[:,0]
     if n.endswith('front shell'):
-        u=np.linspace(20.6,27,44)
-        r=np.arange(6,50)
+        u=np.linspace(13.5,20.5,39)
+        r=np.arange(10,49)
         j=u.astype(int)
         yield n[0]+' pocket',q[r,j]+(q[r,j+1]-q[r,j])*(u-j)[:,None]
+    if n=='R outer upper sleeve':
+        u=np.linspace(11,14,26)
+        r=np.arange(18,44)
+        j=u.astype(int)
+        yield 'R bicep',q[r,j]+(q[r,j+1]-q[r,j])*(u-j)[:,None]
     if n.endswith(('outer gusset','front flank')):
         yield n[0]+' vent',q[:43 if n.endswith('gusset') else 22,-1]
     if n=='Internal chest pocket':
@@ -189,8 +194,8 @@ def tracks(n,q):
 def witness(n,grid):
     # Projection of concealed pocket corners onto the host panel grid.
     if n.endswith('front shell'):
-        for i in [3,69]:
-            for j in [4,35]: yield grid[i,j],1
+        for i in [8,52]:
+            for j in [11,24]: yield grid[i,j],1
         if n[0]=='R':
             for j in [2,20]: yield grid[33,j],2
     if n=='R front yoke':
@@ -231,7 +236,7 @@ def build(book):
         area=cut.area/100
         errs=np.concatenate([abs(norm(np.diff(q,axis=a))/np.maximum(norm(np.diff(p,axis=a)),1e-9)-1).ravel() for a in [0,1]])
         rows.append([ids[n],n,m,round(u-x,1),round(v-y,1),round(area,1),round(np.percentile(errs,95)*100,1)])
-        body=text(10,9,'ALPINE    /    0.14     +     TOILE    /    '+m.upper(),3,TEAL)
+        body=text(10,9,'ALPHA SV    /    0.18     +     TOILE    /    '+m.upper(),3,TEAL)
         body+=text(10,18,ids[n]+'   '+n,5.5)
         body+=line([[w-110,10],[w-110,14],[w-10,14],[w-10,10]])
         body+=text(w-60,12,'100 mm',3,INK,'middle')
@@ -271,7 +276,7 @@ def build(book):
         f=io.StringIO()
         csv.writer(f).writerows(lines)
         book.writestr(name+'.csv',f.getvalue())
-    sheet=text(20,23,'ALPINE     /     0.14      +      TEST SHELL     /     56 PIECES',10)
+    sheet=text(20,23,'ALPHA SV     /     0.18      +      TEST SHELL     /     56 PIECES',10)
     sheet+=text(20,39,'Study only. Read the construction notes first. Verify the 100 mm bars at actual size. Solid = trial cut, dashed = seam, red = placements, teal = joins.',5)
     x,y,row=10,50,0
     for w,h,body in tiles:
@@ -287,7 +292,7 @@ def build(book):
     print(totals)
     book.writestr('Read first.txt',notes+'\n'.join(f'  {k:19} {v:.0f} mm' for k,v in totals.items())+'\n')
 
-notes="""ALPINE  /  0.14     •     PATTERN PROOF
+notes="""ALPHA SV  /  0.18     •     PATTERN PROOF
 
 
 This is a reconstruction of one ungraded model pose. Use for a paper mock-up and a
@@ -316,7 +321,7 @@ are first and last columns. Vertex numbers are zero-based in the model grid and
 can run backwards to show the direction of a join. A number shared by several
 layers locates their common seam, even if basted at different stages.
 Red dashed lines are placement guides for zips or the cheek drawcord channel.
-Crosses mark the hand pocket bag corners and circled crosses the chest pocket.
+Crosses mark the harness chest pocket bag corners and circled crosses the internal zip pocket.
 Their positions are projected through the source grid. Pin and adjust before cutting
 any slit. Use scrap strips to develop the facings and test zipper tape widths.
 
@@ -353,7 +358,7 @@ lining and sleeves first. Large changes may require darts or extra seams. The
 two sides are independently posed and may need to be balanced on the wearer.
 
 TRIAL HARDWARE
-One separating front zip, two hand pocket zips, two vent zips, one internal zip.
+One separating front zip, two harness chest pocket zips, one left bicep zip, two vent zips, one internal security zip. Two internal dump pockets and the Cohaesive hem adjusters are unpatterned additions in the viewer.
 Allow for stops, zipper garages and attachment points before ordering. Mock up
 the cheek channels with elastic and two locks. Add travel and tails separately.
 The lengths below follow the plotted paths in mm. They exclude any extra tape,
@@ -362,5 +367,5 @@ include both sleeve and torso sections. Placement.csv gives the individual runs.
 
 """
 if __name__=='__main__':
-    with zipfile.ZipFile('atelier/Beta-Alpine-pattern.zip','w',compression=zipfile.ZIP_DEFLATED) as book:
+    with zipfile.ZipFile('atelier/Beta-Crest-pattern.zip','w',compression=zipfile.ZIP_DEFLATED) as book:
         build(book)

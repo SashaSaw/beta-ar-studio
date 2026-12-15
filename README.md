@@ -1,20 +1,20 @@
-# Beta AR Studio
+# Arc’teryx Shell Studio
 
-A series of independent studies of the Arc’teryx Beta AR jacket, starting with a motion graphics film.
+A series of independent studies of Arc’teryx shells, starting with the Beta AR and now including the Alpha SV. The latest iteration reconstructs the Alpha SV from the Arc’teryx product page using the same Python/Blender and Three.js pipeline as the Beta AR studies.
 
-![Raindrops bead around the embroidered Arc’teryx logo on the golden Larch shell of the v0.17.0 Bond model](assets/bond-embroidery.jpg)
+![The golden Larch Alpha SV shell in the v0.18.0 Crest study, with wind, rain and raised harness chest pockets](assets/crest-jacket.jpg)
 
-[Download the Bond viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.17.0/Beta-Bond.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.17.0/Beta-Bond.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the Crest viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.18.0/Beta-Crest.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.18.0/Beta-Crest.mp4) · [Compare Bond and Crest](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.18.0/Beta-Crest-comparison.html) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
-[Open the live jacket](https://sashasaw.github.io/beta-ar-studio/) · [Compare the zip attachment with Glide](https://sashasaw.github.io/beta-ar-studio/compare.html) · [Earlier Blender snapshot and pattern](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.14.0). Choose **Details → Zip seam** for a side view. Drag a zipper pull or cord lock directly. Choose **Details → Underarm** or **Inside zip** for hidden hardware. Select **Enable sound** and **Weather → Storm** for stereo rain.
+[Open the live jacket](https://sashasaw.github.io/beta-ar-studio/) · [Compare the zip attachment with Glide](https://sashasaw.github.io/beta-ar-studio/compare.html) · [Earlier Blender snapshot and pattern](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.14.0). Choose **Details → Zip seam** for a side view. Drag a zipper pull or cord lock directly; the Alpha SV adds a left bicep pocket and harness chest pockets. Choose **Details → Underarm**, **Bicep pocket**, **Hem adjuster** or **Inside zip** for hidden hardware. Select **Enable sound** and **Weather → Storm** for stereo rain.
 
 ## What we learned
 
-[Read the field guide](docs/lessons.md) for a lesson from each of the 17 iterations, a map of the source code and practical ways to inspect seams, simulate rain and [recreate the chest close-up](docs/lessons.md#photograph-the-chest-mark).
+[Read the field guide](docs/lessons.md) for a lesson from each of the 18 iterations, a map of the source code and practical ways to inspect seams, simulate rain, [recreate the chest close-up](docs/lessons.md#photograph-the-chest-mark) and reconstruct another shell from Arc’teryx product views.
 
-**Technology stack** · Python and Blender build the shell. Three.js, WebGL 2 and GLSL render it in the browser. JavaScript drives interaction and weather, Web Audio synthesizes the sound, and FFmpeg assembles the film. Node.js and esbuild package the offline viewer.
+**Technology stack** · Python and Blender build the shell; the Alpha SV cut is rebuilt from three-view and detail product photographs before the same sculpt and gravity transfer. Three.js, WebGL 2 and GLSL render it in the browser. JavaScript drives interaction and weather, Web Audio synthesizes the sound, and FFmpeg assembles the film. Node.js and esbuild package the offline viewer.
 
-**Project usage** · 128,469,590 tokens across 1,055 calls. The [per-iteration breakdown](docs/lessons.md#usage-and-cost) explains the estimated API equivalent of $73.57 USD (about £57.30).
+**Project usage** · The historical Beta AR series used 128,469,590 tokens across 1,055 calls. The [per-iteration breakdown](docs/lessons.md#usage-and-cost) explains that estimate. The v0.18 Alpha SV session is not included in the historical total.
 
 ### Use the Codex skill
 
@@ -26,6 +26,7 @@ Open this repository in Codex and invoke [`$beta-ar-studio`](.agents/skills/beta
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.18.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.18.0) | [Crest](studio/panels/) | Reconstructed the Alpha SV from the Arc’teryx product page: helmet StormHood, taller collar, harness chest pockets, left bicep pocket, internal dump pockets, hem adjusters, RS-style pull grips and five Alpha SV colourways. |
 | [v0.17.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.17.0) | [Bond](studio/panels/) | Joined the main zip to the moving collar, yoke and shell with folded tape backing and added a side inspection view. |
 | [v0.16.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.16.0) | [Glide](studio/panels/) | Direct mouse control for six zippers, an inside pocket view and louder weather audio with a toolbar switch. |
 | [v0.15.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.15.0) | [Squall](studio/panels/) | Stereo weather, sliding drawcords, shape-preserving sleeve lifts and ray-cast rain beads. |
@@ -52,7 +53,7 @@ Unofficial visual study. Product photography and brand marks belong to their res
 
 ## Run the latest study from source
 
-Use Node 22 and Python 3.11 from the repository root. The Blender engine builds the five variants from the original panel grids. [Download the editable Blender study](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Atelier.blend) or [compare the two silhouettes](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Comparison.jpg).
+Use Node 22 and Python 3.11 from the repository root. The Python shell generator in `studio/panels/build.py` now carries the Alpha SV dimensions; earlier tags preserve the Beta AR generator. The Blender engine builds five Alpha SV colourways from the panel grids. [Download the editable Blender study](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Atelier.blend) or [compare the two silhouettes](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Comparison.jpg).
 
 ```sh
 cd studio
@@ -64,13 +65,13 @@ python3.11 -m venv .venv
 node pack.cjs
 ```
 
-Open `Beta-Field.html` in a WebGL 2 browser. Choose **Fit** to adjust the hood or operate any zipper, **Panels** to inspect the assembly, **Weather** to direct wind and rain, and **Thread** for a close-up. See the [pattern layout](studio/panels/Panel-layout.svg) and [construction notes](studio/panels/README.md) for the reconstructed geometry and simulation limits.
+Open `Beta-Field.html` in a WebGL 2 browser. Choose **Fit** to adjust the hood or operate any of the seven zippers (including the bicep pocket), **Panels** to inspect the assembly, **Weather** to direct wind and rain, and **Thread** for a close-up. See the [pattern layout](studio/panels/Panel-layout.svg) and [construction notes](studio/panels/README.md) for the reconstructed geometry and simulation limits.
 
 ## What to test next
 
-1. **Resting shape.** Compare the shoulder slope, hood opening and cuff locations against the flat and worn photographs. Start with zero wind and check whether the empty shell looks supported by its collar.
-2. **Seams and hardware.** Inspect the elbow and underarm at grazing angles. Animate a slider along its track and let the pull hang under gravity.
-3. **Weather.** Test whether a gust moves the hem before the protected side. Rotate the rain source and track how beading changes under the hood and near pocket seams.
+1. **Helmet hood and collar.** Compare the raised crown, wider brow and deeper rear against the Alpha SV hood and side photographs. Start with zero wind and adjust **Fit → Hood volume** and **Drawcord pull** while watching the taller stand collar.
+2. **Harness pockets and bicep zip.** Inspect the chest zips sitting above harness height, then drag the **R_bicep** pull on the left upper sleeve. Choose **Details → Chest pocket**, **Bicep pocket** or **Hem adjuster** and check **Inside zip** for the internal security pocket and two dump pockets.
+3. **Uniform 100D face and weather.** Check that the yoke, body and sleeves share the same Alpha SV colour and stiffness without the Beta AR hybrid contrast. Test opposing gusts and directional rain under the helmet hood.
 
 ## Check the archive
 

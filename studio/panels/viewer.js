@@ -76,7 +76,7 @@ screen.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:un
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  }` })))
-const names=['Nucleus / Larch','Black','Cloud / Void','Dark Jade / Mongoose','Dk Stratus / Stratus']
+const names=['Larch','24K Black','Aquaculture / AC','Dark Jade','Stoneflash']
 const V=(...p)=>new T.Vector3(...p)
 let i=0,dirty=true,anim=null,drag=null,focus=3,ap=0,aspect,span,state={x:0,y:0,z:1,a:-.035,b:.01},dest={...state}
 function resize(){
@@ -143,7 +143,7 @@ function draw(follow=null){
  // Isolate the pocket without detaching it or changing the zip rig.
  if(inside&&!model.userData.insideReady){
   model.userData.insideReady=true
-  for(const o of model.children)if(o.name.includes('Internal_'))o.layers.enable(2)
+  for(const o of model.children)if(o.name.includes('Internal_')||o.name.includes('internal_dump'))o.layers.enable(2)
   scene.traverse(o=>{if(o.isLight)o.layers.enable(2)})
  }
  cam.layers.set(inside?2:0)
@@ -248,7 +248,7 @@ buildMenu(id=>{
  const to=inspection(id)
  flight={from:{...state},to,at:performance.now(),ms:900}
 })
-$('#save').onclick=()=>{draw();let el=document.createElement('a');el.href=canvas.toDataURL();el.download='Beta-AR-detail.png';el.click()}
+$('#save').onclick=()=>{draw();let el=document.createElement('a');el.href=canvas.toDataURL();el.download='Alpha-SV-detail.png';el.click()}
 canvas.onwheel=e=>{
  e.preventDefault();if(drag?.zip)return;if(anim!==null||flight)stop()
  const p=point(e.clientX,e.clientY),z=clamp(dest.z*Math.exp(-e.deltaY*(e.ctrlKey?.013:.0028)),1,1100),k=frameHeight(dest.z)-frameHeight(z)
@@ -259,7 +259,7 @@ canvas.onwheel=e=>{
 const hint=$('#zipHint')
 function zipHint(track,e){
  if(!track){hint.hidden=true;return}
- const label=track.name.replace('L_','Left ').replace('R_','Right ').replace('Internal','Inside')
+ const label=track.name.replace('R_bicep','Bicep pocket').replace('L_','Left ').replace('R_','Right ').replace('Internal','Inside')
  hint.textContent=label+' · '+Math.round(fit[track.name]*100)+'% open'
  hint.hidden=false
  hint.style.transform='translate('+Math.max(5,Math.min(innerWidth-168,e.clientX+16))+'px,'+Math.max(6,e.clientY-40)+'px)'
@@ -321,7 +321,7 @@ Promise.all(files.slice(1).map(s=>{
  let shift=c.clone().multiply(V(.22,.17,.42))
  if(/sleeve|gusset|cuff|forearm|armhole|outer|rear_/.test(part))shift.x+=side*.083
  if(/hood|peak|crown|drawcord|face_binding|brim/.test(part))shift.y+=.061
- if(/^(main|l_pocket|r_pocket)/.test(part)&&!part.includes("bag"))shift=V(part.startsWith("main")?0:side*.025,0,.168)
+ if(/^(main|l_pocket|r_pocket|r_bicep)/.test(part)&&!part.includes("bag"))shift=V(part.startsWith("main")?0:side*.025,part.includes('bicep')?.034:0,part.includes('bicep')?.092:.168)
  if(/yoke/.test(part))shift.y+=.037
  if(/lining|inside|neck_printing|pocket_bag|storm_guard|internal/.test(part))shift.z-=.044
  if(/hood|drawcord|face_binding/.test(part))
@@ -332,7 +332,7 @@ Promise.all(files.slice(1).map(s=>{
  o.userData.offset=shift
  }})
  neckLabel(m,surface)
- const b=document.createElement('button');b.title=names[j];b.setAttribute('aria-label',names[j]);b.style.background=['#eda727','#222125','#c2c3ca','#32534c','#777e97'][j]
+ const b=document.createElement('button');b.title=names[j];b.setAttribute('aria-label',names[j]);b.style.background=['#eda727','#222125','#1a87b6','#2e3c36','#c7c9c6'][j]
  b.onclick=()=>{stop();select(j)};$('nav').append(b)})
  initWeather(models[0]);addRain(scene);select(0);draw();window.ready=true
  if(!film)requestAnimationFrame(loop)
