@@ -1,0 +1,38 @@
+# Beta AR • Panel and weather study
+
+Open Beta-Field.html in a WebGL 2 browser. The page works offline and includes the five model files. The silent 29-second MP4 shows a weather change, a view with the panels separated, and a dive into the weave.
+
+## Inspect the jacket
+
+- **Panels** separates groups of pieces and hardware. Rotate to see the inside. Select **Jacket** to reassemble and reset the view.
+- Drag to orbit, Shift-drag to pan and scroll over the jacket to zoom. Click to focus. The aperture button cycles depth of field. **Thread** centres on a fabric sample. **Save frame** exports a PNG.
+- **Weather** controls wind strength and direction independently of rain rate, tilt and direction. The directions refer to the garment in its initial front view. 0° means from the front, 90° from screen right, 180° from behind and 270° from screen left. Rain tilt starts vertically down. For a side-by-side test, use **Storm**, change the rain angle, then use **Dry shell** to reset moisture. A rain rate of zero allows gradual drying.
+- Wind and airborne streaks fade during macro inspection to keep the focal point steady. Wetness still accumulates. Each colourway retains its own moisture when you switch.
+
+## Construction
+
+Each GLB has 56 fabric pieces and 172 meshes in total. The cheek, crown, peak and rear hood pieces join a wraparound neckline behind the stand collar. The front and rear sleeve caps share the raglan curves and underarm edges of the body. Paired edges have coincident coordinates and averaged normals. The mesh objects remain separate to allow exploded inspection. Zipper paths follow the assembled surface. Main teeth, tape, tracks, sliders, rings, cords, pulls and cuff fasteners are independent geometry. Pocket and vent tracks represent sealed zips. The zips are fixed closed.
+
+Panel-layout.svg contains the flattened surfaces. The orange marks indicate main and hand-pocket zip locations. The marker dots show edge samples. The source includes the full coordinate arrays in pattern.npz. The layout uses least-squares conformal flattening with scale restored from 3D edge lengths. Double curvature distorts flat lengths. 3D edge matching does not guarantee that independently flattened edges can be sewn together without adjustment.
+
+This is a visual reconstruction informed by product views. Colours, cloth structure, dimensions, pocket bags and hidden layers are inferred. It is not an Arc’teryx factory pattern. Do not cut fabric from the diagram without physical measurements, fitting, seam allowances, interfacing and a test garment. The five variants use the same reconstructed cut. A small portion of the flat product photograph provides the neck label. The source mark and product images belong to the respective rights holders. No commercial publication clearance is included.
+
+## Physics and rendering
+
+The real-time viewer uses a reduced spring lattice stepped at 90 Hz. Directional pressure and gusts load the surface according to orientation. The shoulder zone and zip have more restraint. Displacements are interpolated onto panels and hardware, with shading normals updated during motion. Rain exposure uses a projected depth grid of the rest shape. Accumulated moisture changes colour, roughness and beading. The streaks illustrate the rain direction. The simulation omits cloth self-collision, fluid dynamics, calibrated fabric constants and individual drop impacts. Strong gusts can distort small details. Ordinary GLB viewers display the static models. The weave, weather and controls run in Three.js.
+
+## Rebuild
+
+Run npm ci in Field/studio with Node 22. To regenerate geometry use Python 3.12 with NumPy, scipy, opencv-python-headless, Pillow and resvg-py. The supplied models are ready for use.
+
+From the panels directory run the following commands.
+
+    python build.py
+    python validate.py
+    python layout.py
+    node pack.cjs
+    node verify.cjs
+    node animate.cjs
+    ffmpeg -framerate 30 -i frames/%d.jpg -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart Beta-Field.mp4
+
+The verification and video scripts use Chrome. The mesh generator is build.py. Edit weather.js for dynamics, weave.js for the macro shader, and viewer.js for the controls and camera path.
