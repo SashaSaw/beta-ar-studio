@@ -27,10 +27,10 @@ vec3 tailor(vec3 p){
  float crown=smoothstep(.32,.395,p.y);
  float gather=c*rim*(1.-crown*.54);
  float rear=1.-smoothstep(-.1,.05,p.z);
- p.x*=1.-height*.075-gather*.32*height-down*.13*height+fold*(.014+.047*down+.039*gather);
- p.z+=rear*(.029*height+.009*down*fold)-height*down*.055-.014*gather*height;
- p.y-=height*(.073*down+.018*rear+.009*c)+.0012*fold*down;
- p.y-=max(0.,p.z-.085)*crown*(.19+.25*down);
- p.y-=.010*height*smoothstep(.035,.092,abs(p.x));
+ p.x*=1.-height*.015-gather*.32*height-down*.13*height+fold*(.006+.036*down+.039*gather);
+ p.z+=rear*(.007*height+.009*down*fold)-height*down*.055-.014*gather*height;
+ p.y-=height*(.073*down+.005*rear+.009*c)+.0012*fold*down;
+ p.y-=max(0.,p.z-.085)*crown*(.05+.19*down);
+ p.y-=.002*height*smoothstep(.035,.092,abs(p.x));
  return p;
 }`

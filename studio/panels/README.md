@@ -30,6 +30,8 @@ From the panels directory run the following commands.
     python build.py
     python validate.py
     python layout.py
+    # Use the separate Python 3.11 environment described below.
+    .venv/bin/python blender_study.py
     node pack.cjs
     node verify.cjs
     node animate.cjs
@@ -60,3 +62,21 @@ A filtered room environment lights the shell and hardware. A shadow pass follows
 For the six-second release film, run node study.cjs after packing the viewer, then encode only the first 144 frames.
 
     ffmpeg -framerate 24 -i frames/%d.jpg -frames:v 144 -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart study.mp4
+
+### Atelier • Blender 4.5
+
+Open Beta-Atelier.blend to work on the shell. The comparison render has the original on the left and the revised cut on the right. Both use the same grey materials, subdivision, thickness and lighting. The shell has 37 named panel groups and 54,080 quads. The centre front stays split for the zip. In Object Data Properties, move Relaxed cut and Gravity to zero for the original cage. Disable Ease panel joins for the original edges. The hidden fittings collection is a static reference for the relaxed pose.
+
+The main changes are sculpted into a shape key. Gravity adds 78 percent of a short eight-frame Blender cloth test pinned at the shoulders and centre front. The test omits collisions and the cloth settings are estimates. The viewer uses the evaluated cage with its original panel UVs, hardware and interactive weather. It omits the render-only thickness and subdivision. A darker back face represents the hood interior in the assembled view. Separate hood lining pieces appear in Panels.
+
+To rebuild from this directory, use Node 22 with npm ci in the parent directory and a separate Python environment.
+
+    python3.11 -m venv .venv
+    .venv/bin/python -m pip install bpy==4.5.18 numpy==1.26.4 scipy==1.17.1
+    .venv/bin/python blender_study.py
+    node pack.cjs
+
+To bring further Blender edits into the viewer, save a copy with the same object name, vertex order, topology and transforms. Edit the shape keys or use sculpt brushes with dynamic topology disabled. Export the copy with the commands below. Trim follows nearby shell vertices approximately. Large edits may require refitting the hardware.
+
+    ATELIER_EDIT=/path/to/edited.blend .venv/bin/python blender_study.py
+    node pack.cjs

@@ -95,11 +95,6 @@ export function surface(o){
  float brim=smoothstep(.35,.395,p.y)*smoothstep(.045,.11,p.z);
  d=mix(d,texture(motion,vec3(coord.x,.88,.66)).xyz,brim*.92);
  }
- // Taper the outer arm away from the shared armhole and elbow seam.
- float upper=smoothstep(.191,.265,abs(p.x))*(1.-smoothstep(.28,.37,abs(p.x)));
- upper*=smoothstep(-.19,-.04,p.y)*(1.-smoothstep(.05,.186,p.y));
- p.x-=sign(p.x)*upper*.012;
- p.z-=upper*.096*(p.z-.018);
  return tailor(p)+amount*d;
  }\n`+s.vertexShader.replace('#include <beginnormal_vertex>',`
  #include <beginnormal_vertex>
@@ -119,6 +114,7 @@ export function surface(o){
    if(opening<0.)discard;
    roughnessFactor=mix(roughnessFactor,.36,wet);
    diffuseColor.rgb*=1.-.39*wet;
+   if(!gl_FrontFacing){diffuseColor.rgb=vec3(.041,.044,.048)+.023*diffuseColor.rgb;roughnessFactor=.82;}
    `).replace('#include <opaque_fragment>',`
    #include <opaque_fragment>
    `)

@@ -88,7 +88,7 @@ function update(){
  const {x,y,z,a,b}=state,h=span/z*.5*(1+.3*spread)
  Object.assign(cam,{top:y+h,bottom:y-h,left:x-aspect*h,right:x+aspect*h})
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
- models[i].children.forEach(m=>{m.position.copy(m.userData.offset).multiplyScalar(spread)})
+ models[i].children.forEach(m=>{if(/(hood|crown)_lining/i.test(m.name))m.visible=spread>.02;m.position.copy(m.userData.offset).multiplyScalar(spread)})
  models[i].rotation.set(b,a,0);models[i].updateMatrixWorld()
 }
 function draw(){
@@ -222,7 +222,7 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  weather.wind=.45
  const q=ease(t/3)-ease((t-3)/3)
  state={a:-1.2+2.05*ease(t/6),b:.04+.065*q,x:0,y:.162*q,z:1+1.32*q}
- fit.Main=.42*q
+ fit.Main=.54*q
  draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
  }
  window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}

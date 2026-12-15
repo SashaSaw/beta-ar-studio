@@ -11,3 +11,4 @@ Beta-*.html
 studio/**/*.jpg
 !studio/**/assets/*.jpg
 !studio/wind/back.jpg
+atelier/

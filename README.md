@@ -4,7 +4,7 @@ A series of independent studies of the Arc’teryx Beta AR jacket, starting with
 
 ![The reconstructed Larch shell](preview.jpg)
 
-[Download the Studio viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.11.0/Beta-Studio.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.11.0/Beta-Studio.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the Atelier viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Atelier.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Atelier.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
 Download the standalone HTML and open it in a WebGL 2 browser. The viewer works offline.
 
@@ -12,6 +12,7 @@ Download the standalone HTML and open it in a WebGL 2 browser. The viewer works 
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.12.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.12.0) | [Atelier](studio/panels/) | Editable Blender shell, sculpted cut and gravity study with five interactive colourways. |
 | [v0.11.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.11.0) | [Studio](studio/panels/) | Room reflections, moving fabric shadows, softer floor contact and revised hood folds. |
 | [v0.10.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.10.0) | [Runoff](studio/panels/) | Rain beads accumulate, merge and travel downhill across the fabric. |
 | [v0.9.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.9.0) | [Finish](studio/panels/) | Panel-specific sheen, directional micro-creases and stitched borders. |
@@ -32,12 +33,15 @@ Unofficial visual study. Product photography and brand marks belong to their res
 
 ## Run the latest study from source
 
-Use Node 22 from the repository root. The five GLBs are included.
+Use Node 22 and Python 3.11 from the repository root. The Blender engine builds the five variants from the original panel grids. [Download the editable Blender study](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Atelier.blend) or [compare the two silhouettes](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.12.0/Beta-Comparison.jpg).
 
 ```sh
 cd studio
 npm ci
 cd panels
+python3.11 -m venv .venv
+.venv/bin/python -m pip install bpy==4.5.18 numpy==1.26.4 scipy==1.17.1
+.venv/bin/python blender_study.py
 node pack.cjs
 ```
 
