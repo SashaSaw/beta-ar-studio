@@ -40,3 +40,7 @@ The verification and video scripts use Chrome. The mesh generator is build.py. E
 ### Drape
 
 Shoulder suspension, gravity, stretch, three-point bending and short-range self-contact run on a 40 mm lattice. The rest springs maintain volume. Small folds can intersect.
+
+### Hood
+
+Fit adjusts the crown volume and drawcord tension. A shared displacement function gathers the cheeks and lining around a fixed neckline. The peak samples a shared wind displacement across its depth to resist bending. Cord tension is an artistic control.

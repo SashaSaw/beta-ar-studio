@@ -1,3 +1,4 @@
+import {fit} from './fit'
 import {initWeather,stepWeather,addRain,weather,surface,dry} from './weather'
 let delta=1/30,previous=0
 import * as T from 'three'
@@ -149,7 +150,7 @@ function sync(){
  $('#o'+k).textContent=el.value+(ang?'°':'%')
  }
 }
-for(const el of document.querySelectorAll('input[type=range]'))el.oninput=()=>{
+for(const el of document.querySelectorAll('#drawer input[type=range]'))el.oninput=()=>{
  weather[el.id.slice(1)]=Number(el.value)/(el.max==='100'?100:1);sync()
 }
 $('#storm').onclick=()=>{Object.assign(weather,{wind:.89,rain:.86,from:270,azimuth:320,tilt:51});sync()}
@@ -201,7 +202,9 @@ Promise.all(files.map(s=>loader.parseAsync(Uint8Array.from(atob(s),c=>c.charCode
  document.body.className='film'
  window.study=t=>{
  delta=1/24;weather.wind=.95*(ease((t-.6)/1.2)-ease((t-4.4)/1.45));weather.from=270-180*ease((t-2.4)/1.1)
- state={a:-.3+.85*ease(t/6),b:.03,x:0,y:0,z:1.12}
+ fit.volume=1-.92*(ease(t/2)-ease((t-3.5)/2));fit.cinch=ease((t-1)/2)-ease((t-4)/2)
+ weather.wind=.24
+ state={a:-1.48+1.88*ease(t/6),b:.1,x:0,y:.29,z:3.12}
  draw();return canvas.toDataURL('image/jpeg',.96).split(',')[1]
  }
  window.inspectShot=(j,a,t,b=0,z=1)=>{select(j);state={x:0,y:0,z,a,b};draw();return canvas.toDataURL('image/jpeg',.97).split(',')[1]}

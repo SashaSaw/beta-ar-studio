@@ -4,7 +4,7 @@ A series of independent studies of the Arc’teryx Beta AR jacket, starting with
 
 ![The reconstructed Larch shell](preview.jpg)
 
-[Download the Drape viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.6.0/Beta-Drape.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.6.0/Beta-Drape.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
+[Download the Hood viewer](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.7.0/Beta-Hood.html) · [Watch the film](https://github.com/SashaSaw/beta-ar-studio/releases/download/v0.7.0/Beta-Hood.mp4) · [All releases](https://github.com/SashaSaw/beta-ar-studio/releases)
 
 Download the standalone HTML and open it in a WebGL 2 browser. The viewer works offline.
 
@@ -12,6 +12,7 @@ Download the standalone HTML and open it in a WebGL 2 browser. The viewer works 
 
 | Release | Source | What changed |
 | --- | --- | --- |
+| [v0.7.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.7.0) | [Hood](studio/panels/) | Adjustable hood volume, drawcord gathers and a wind-resistant peak. |
 | [v0.6.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.6.0) | [Drape](studio/panels/) | Gravity, fabric tension, bending and coarse self-contact under changing wind. |
 | [v0.5.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.5.0) | [Panel construction and weather](studio/panels/) | 56 fabric pieces, separate hardware, directional wind and wetness. |
 | [v0.4.0](https://github.com/SashaSaw/beta-ar-studio/releases/tag/v0.4.0) | [Wind study](studio/wind/) | Revised garment shapes and animated wind deformation. |

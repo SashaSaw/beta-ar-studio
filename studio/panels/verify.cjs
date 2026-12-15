@@ -6,6 +6,7 @@ const {chromium}=require('playwright-core')
  const errors=[]
  p.on('pageerror',e=>errors.push(String(e)));p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,350))})
  await p.goto('file://'+process.cwd()+'/Beta-Field.html');await p.waitForFunction(()=>window.ready)
+ await p.click("#fit");await p.locator("#volume").fill("5");await p.locator("#cinch").fill("90");await p.waitForTimeout(250);await p.screenshot({path:"fit.jpg"});await p.locator("#volume").fill("67");await p.locator("#cinch").fill("24")
  await p.click('#wind')
  const set=async(k,v)=>p.locator('#s'+k).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},v)
  await set('wind',85);await set('from',270)

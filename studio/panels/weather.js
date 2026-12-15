@@ -1,3 +1,4 @@
+import {fit,hoodGLSL} from './fit'
 import {drape} from './drape'
 let project
 import * as T from 'three'
@@ -9,7 +10,7 @@ const at=(x,y,z)=>4*(x+y*W+W*H*z),S=.04
 const field=new T.Data3DTexture(dp,W,H,D)
 field.type=T.FloatType;field.format=T.RGBAFormat;field.minFilter=field.magFilter=T.LinearFilter;field.needsUpdate=true
 const nodes=[],key=new Map(),wetItems=[]
-const uniforms={motion:{value:field},amount:{value:1},timeSec:{value:0}}
+const uniforms={hoodFit:{value:new T.Vector2()},motion:{value:field},amount:{value:1},timeSec:{value:0}}
 let time=0,acc=0,items=[],prev='',lastWet=-1
 export function initWeather(model){
  // Average surface normals and pressure at a reduced lattice. Neighbours share elastic load.
@@ -76,18 +77,25 @@ export function surface(o){
  m.onBeforeCompile=s=>{
   if(weave)weave(s)
   Object.assign(s.uniforms,uniforms)
+  s.uniforms.hoodPiece={value:+/hood|peak|brim|crown|drawcord|face_binding|elastic|_lock/i.test(o.name)}
   s.vertexShader=`
+ ${hoodGLSL}
  uniform highp sampler3D motion;
  uniform float amount;
  attribute float soak;
  varying float wet;
  vec3 moveFabric(vec3 p){
  vec3 coord=(p*25.+vec3(11.5,12.5,7.5))/vec3(23.,25.,15.);
- return p+amount*texture(motion,coord).xyz;
+ vec3 d=texture(motion,coord).xyz;
+ if(hoodPiece>.5){
+ float brim=smoothstep(.35,.395,p.y)*smoothstep(.045,.11,p.z);
+ d=mix(d,texture(motion,vec3(coord.x,.88,.66)).xyz,brim*.92);
+ }
+ return tailor(p)+amount*d;
  }\n`+s.vertexShader.replace('#include <beginnormal_vertex>',`
  #include <beginnormal_vertex>
  wet=soak;
- if(amount>.0001){
+ if(amount>.0001||hoodPiece>.5){
  vec3 T=normalize(cross(abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),normal));
  vec3 B=cross(normal,T);
  vec3 p0=moveFabric(position);
@@ -171,6 +179,7 @@ export function addRain(scene){
  drops.frustumCulled=false;scene.add(drops)
 }
 export function stepWeather(dt,model,scale){
+ uniforms.hoodFit.value.set(fit.volume,fit.cinch)
  dt=Math.min(dt,.075)
  const dir=direction(weather.from),rain=direction(weather.azimuth,weather.tilt)
  acc+=dt
