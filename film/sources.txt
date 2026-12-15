@@ -1,0 +1,27 @@
+assets/25.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Black-Side-View.jpg
+assets/26.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Black-Back-View.jpg
+assets/27.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Black-Hood.jpg
+assets/28.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Black-Fabric-Detail.jpg
+assets/29.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Black-Detail-1.jpg
+assets/38.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Cloud-Void-Hood.jpg
+assets/40.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Cloud-Void-Pit-Zip.jpg
+assets/50.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Dark-Jade-Mongoose-Hood.jpg
+assets/52.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Dark-Jade-Mongoose-Pit-Zip.jpg
+assets/61.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Rune-Sea-Salt-Hood.jpg
+assets/70.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Side-View.jpg
+assets/71.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Back-View.jpg
+assets/72.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Hood.jpg
+assets/73.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Fabric-Detail.jpg
+assets/74.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Pit-Zip.jpg
+assets/75.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Full-Body.jpg
+assets/76.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Detail-1.jpg
+assets/77.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Detail-2.jpg
+assets/78.jpg https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch-Internal-Detail-1.jpg
+assets/33.png https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Black.jpg
+assets/45.png https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Cloud-Void.jpg
+assets/56.png https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Dark-Jade-Mongoose.jpg
+assets/80.png https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Nucleus-Larch.jpg
+assets/92.png https://images.arcteryx.com/details/1350x1710/F26-X000011062-Beta-AR-Jacket-Dk-Stratus-Stratus.jpg
+assets/1519681393784-d120267933ba.jpg https://images.unsplash.com/photo-1519681393784-d120267933ba?w=3200&q=95
+assets/1771075742922-d4bc0aba1c3f.jpg https://images.unsplash.com/photo-1771075742922-d4bc0aba1c3f?w=3200&q=95
+assets/logo.png https://arcteryx.com/us/en/shop/mens/beta-ar-jacket-1062 (inline SVG)

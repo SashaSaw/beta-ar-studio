@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+frames/
+__pycache__/
+.venv/
+.env*
+*.mov
+*.mp4
+*.zip
+Beta-*.html
+studio/**/*.jpg
+!studio/**/assets/*.jpg
+!studio/wind/back.jpg
